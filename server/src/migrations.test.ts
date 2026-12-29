@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { migrate, MIGRATIONS } from './migrations.ts';
@@ -88,4 +91,32 @@ test('a migration that fails part way leaves nothing of itself behind', () => {
 
   assert.equal(database.get("SELECT name FROM sqlite_master WHERE name = 'packs'"), undefined);
   assert.deepEqual(readRow(database, 'PRAGMA user_version'), { user_version: 2 });
+});
+
+test('a migration another process has just made is not made again', async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'topupjar-database-'));
+  const path = join(folder, 'test.db');
+  const [first, second] = [openSqliteDatabase(path), openSqliteDatabase(path)];
+  t.after(async () => {
+    first.close();
+    second.close();
+    await rm(folder, { recursive: true });
+  });
+  const migratedMeanwhile: Database = {
+    ...second,
+    transaction(work) {
+      migrate(first, [JARS, HOLDS]);
+      return second.transaction(work);
+    },
+  };
+
+  migrate(migratedMeanwhile, [JARS, HOLDS]);
+
+  assert.equal(second.get('PRAGMA user_version')?.user_version, 2);
+  assert.deepEqual(
+    second
+      .all("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name")
+      .map((table) => table.name),
+    ['holds', 'jars'],
+  );
 });

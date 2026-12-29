@@ -64,8 +64,7 @@ export async function startTestServer(
     async stop() {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
-      // A test that closed it to see what follows has already done this.
-      if (ports.database === undefined) database.close();
+      database.close();
     },
   };
 }

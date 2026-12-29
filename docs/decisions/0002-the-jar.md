@@ -1,13 +1,13 @@
 # The jar
 
-What Top Up Jar is and does, as the owner decided in a design session on 2026-12-29. Each line is a decision; a later decision that changes one gets its own numbered file and says which line it replaces.
+What Top Up Jar is and does, as the owner decided in a design session on 2026-12-29 that started from his note of 2026-12-25. Each line is a decision; a later decision that changes one gets its own numbered file and says which line it replaces.
 
 The words used here are defined in `GLOSSARY.md`.
 
 ## What it is
 
 - A service of its own at `topupjar.com` that holds AI credits. A person buys them once and spends them in any app connected to their jar. No app holds a balance.
-- It replaces a subscription in each app. No subscription is planned.
+- It takes the place of a subscription in each app.
 - Each app keeps its own free allowance and spends that first. A person with no jar loses nothing.
 - If the jar cannot be reached, paid use stops and free use carries on.
 
