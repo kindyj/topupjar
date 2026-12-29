@@ -33,7 +33,7 @@ The words used here are defined in `GLOSSARY.md`.
 - AI credits are sold on the jar's website by Stripe Checkout, in three packs: $5 for 500, $10 for 1,000, $25 for 2,500. There is no bonus for a larger pack.
 - US dollars only, and only to a card with a US billing address.
 - Every purchase is a fresh checkout. The jar stores no card and no payment details, and nothing is charged without the person pressing Buy.
-- Each purchase records where it came from. Every AI credit is spendable in every app. A setting can limit the AI credits from one source to the app that sold them; it is off, and is turned on only when the owner says so.
+- Each purchase records where it came from. Every AI credit is spendable in every app. A setting can limit the AI credits from one source to the app that sold them; it is off, and is turned on only when the owner says so. When it is on, the limited AI credits are spent first.
 - An iPhone app neither sells nor spends AI credits until that app sells them by in-app purchase. No iPhone app shows a link to buy on the web.
 - Stripe runs in test mode until the owner decides to take real payments.
 
