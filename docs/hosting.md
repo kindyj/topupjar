@@ -205,13 +205,27 @@ az storage blob list --account-name topupjarbackups --container-name backups --a
    ```
 
 2. Stop the app: `az webapp stop -g topupjar -n topupjar`
-3. Set the old database aside. In the app's Advanced Tools (Kudu, at `https://topupjar.scm.azurewebsites.net`), open a shell and rename `/home/data/topupjar.db` to `before-restore.db`. If there is a `topupjar.db-journal`, rename it to `before-restore.db-journal`: SQLite would otherwise apply the old database's journal to the restored one. The same service runs a command without the browser, and still answers while the app is stopped. Put `{"command":"mv /home/data/topupjar.db /home/data/before-restore.db","dir":"/home"}` in a file `cmd.json` and, from that folder:
+3. Set the old database aside. In the app's Advanced Tools (Kudu, at `https://topupjar.scm.azurewebsites.net`), open a shell and rename `/home/data/topupjar.db` to `before-restore.db`. If there is a `topupjar.db-journal`, rename it to `before-restore.db-journal`: SQLite would otherwise apply the old database's journal to the restored one.
+
+   The same service runs a command without the browser, and still answers while the app is stopped. Outside any repository, put this in a file `cmd.json`. It refuses when a `before-restore.db` is already there, takes the journal along, and lists the folder:
+
+   ```json
+   {
+     "command": "bash -c \"cd /home/data && test ! -e before-restore.db && test ! -e before-restore.db-journal && mv topupjar.db before-restore.db && if [ -e topupjar.db-journal ]; then mv topupjar.db-journal before-restore.db-journal; fi && ls -la\"",
+     "dir": "/home"
+   }
+   ```
+
+   Then, from that folder:
 
    ```sh
    export MSYS_NO_PATHCONV=1
    az rest --method post --url https://topupjar.scm.azurewebsites.net/api/command \
-     --resource https://management.azure.com/ --body @cmd.json --headers Content-Type=application/json
+     --resource https://management.azure.com/ --body @cmd.json --headers Content-Type=application/json \
+     --query "{code:ExitCode, error:Error, output:Output}"
    ```
+
+   **`az rest` succeeds even when the command failed.** Go on only if `code` is 0 and the listing shows `before-restore.db` and no `topupjar.db` or `topupjar.db-journal`. Otherwise the next step would overwrite the database that was to be set aside.
 
 4. Put the backup at `DATABASE_PATH`. **`--clean false` matters:** cleaning would empty the folder the file goes to, which holds everything the server has written. `--track-status false` is there because the app is stopped: the command would otherwise wait for it to start. The first line is needed again in a new shell.
 
@@ -247,6 +261,6 @@ Read back on 2026-12-29:
 
 The place for the backups was made before the first deploy, which is another order than under [Creating it](#creating-it). So the first deploy needs no `--before-backups`, and makes the first backup as the server starts.
 
-- **A restore was tried** on 2026-12-29 with that first backup, following [Restoring a backup](#restoring-a-backup): downloaded, `integrity_check` printed `ok`, the app stopped, the old file renamed with the command above, the backup uploaded, the app started. The file on the host had the same SHA-256 as the backup, and `/api/health` answered `ok` with the same build. The database has no tables yet, so this proves that a file can be put in place and the server starts from it, and nothing about entries. `before-restore.db` and the downloaded copy were deleted.
+- **A restore was tried** on 2026-12-29 with that first backup, following [Restoring a backup](#restoring-a-backup): downloaded, `integrity_check` printed `ok`, the app stopped, the old file renamed through that service's command route (a plain `mv`, there being no journal), the backup uploaded, the app started. The file on the host had the same SHA-256 as the backup, and `/api/health` answered `ok` with the same build. The database has no tables yet, so this proves that a file can be put in place and the server starts from it, and nothing about entries. `before-restore.db` and the downloaded copy were deleted.
 
 Not done yet: a restore with entries to compare, before the first real purchase.
