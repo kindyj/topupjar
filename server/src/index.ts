@@ -1,13 +1,20 @@
 import { join, resolve } from 'node:path';
 
 import { createApp } from './app.ts';
+import { startBackups } from './backups/daily-backup.ts';
 import { migrate } from './migrations.ts';
+import { azureBackupStore } from './ports/azure-backup-store.ts';
+import { readBuildId } from './ports/file-build-id.ts';
+import { fileLastBackup } from './ports/file-last-backup.ts';
+import { fileSnapshots } from './ports/file-snapshots.ts';
+import { managedIdentity } from './ports/managed-identity.ts';
 import { openSqliteDatabase } from './ports/sqlite-database.ts';
 import { systemClock } from './ports/system-clock.ts';
 import { parseSettings } from './settings.ts';
 
 const repository_root = join(import.meta.dirname, '..', '..');
-const { host, port, database_path, public_url } = parseSettings(process.env);
+const settings = parseSettings(process.env);
+const { host, port, data_dir, database_path, public_url, backup_container_url } = settings;
 
 const database = openSqliteDatabase(resolve(repository_root, database_path));
 migrate(database);
@@ -15,10 +22,29 @@ migrate(database);
 const app = createApp({
   ports: { database, clock: systemClock },
   public_url,
+  build_id: readBuildId(join(repository_root, 'build-id')),
   log_error: console.error,
 });
 
 const server = app.listen(port, host, (error) => {
   if (error) throw error;
   console.log('Top Up Jar is listening on', server.address());
+  if (backup_container_url === undefined) {
+    console.log('The database is not backed up: BACKUP_CONTAINER_URL is not set.');
+    return;
+  }
+  console.log(`The database is backed up once a day to ${backup_container_url}.`);
+  const data_folder = resolve(repository_root, data_dir);
+  startBackups({
+    clock: systemClock,
+    snapshots: fileSnapshots({ database, path: join(data_folder, 'backup-snapshot.db') }),
+    backup_store: azureBackupStore({
+      container_url: backup_container_url,
+      clock: systemClock,
+      identity: managedIdentity(settings),
+    }),
+    last_backup: fileLastBackup(join(data_folder, 'last-backup.txt')),
+    log_line: console.log,
+    log_error: console.error,
+  });
 });

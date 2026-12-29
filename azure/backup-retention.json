@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {
+      "name": "delete-after-90-days",
+      "enabled": true,
+      "type": "Lifecycle",
+      "definition": {
+        "filters": { "blobTypes": ["blockBlob"] },
+        "actions": { "baseBlob": { "delete": { "daysAfterCreationGreaterThan": 90 } } }
+      }
+    }
+  ]
+}

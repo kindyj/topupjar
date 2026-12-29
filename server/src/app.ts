@@ -8,10 +8,12 @@ interface AppOptions {
   ports: Ports;
   /** Where people open the site, with no slash at the end. Links in mail start with it. */
   public_url: string;
+  /** What `/api/health` names as the build that is running. */
+  build_id?: string | undefined;
   log_error: (error: unknown) => void;
 }
 
-export function createApp({ ports, public_url, log_error }: AppOptions): Express {
+export function createApp({ ports, public_url, build_id, log_error }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -22,7 +24,7 @@ export function createApp({ ports, public_url, log_error }: AppOptions): Express
     next();
   });
   app.use('/api', express.json());
-  app.use('/api', healthRoutes(ports));
+  app.use('/api', healthRoutes({ ...ports, build_id }));
   app.use('/api', (_request, response) => {
     response.status(404).json({ error: 'Not found.' });
   });
