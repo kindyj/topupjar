@@ -11,6 +11,9 @@ test('with nothing set, the server runs on this computer', () => {
     database_path: 'data/topupjar.db',
     public_url: 'http://127.0.0.1:3000',
     visitor_header: undefined,
+    backup_container_url: undefined,
+    identity_endpoint: undefined,
+    identity_header: undefined,
   });
 });
 
@@ -21,6 +24,9 @@ test('reads each setting, and the database follows the data folder', () => {
     DATA_DIR: '/home/data',
     PUBLIC_URL: 'https://jar.example.test/',
     VISITOR_HEADER: 'CF-Connecting-IP',
+    BACKUP_CONTAINER_URL: 'https://account1.blob.core.windows.net/daily-backups',
+    IDENTITY_ENDPOINT: 'http://127.0.0.1:4141/msi/token',
+    IDENTITY_HEADER: 'not-an-identity-header',
   });
 
   assert.deepEqual(settings, {
@@ -30,6 +36,9 @@ test('reads each setting, and the database follows the data folder', () => {
     database_path: '/home/data/topupjar.db',
     public_url: 'https://jar.example.test',
     visitor_header: 'CF-Connecting-IP',
+    backup_container_url: 'https://account1.blob.core.windows.net/daily-backups',
+    identity_endpoint: 'http://127.0.0.1:4141/msi/token',
+    identity_header: 'not-an-identity-header',
   });
 });
 
@@ -57,3 +66,20 @@ test('names every setting that is wrong, and never its value', () => {
     },
   );
 });
+
+for (const address of [
+  'http://account1.blob.core.windows.net/backups',
+  'https://account1.blob.core.windows.net',
+  'https://account1.blob.core.windows.net/backups/',
+  'https://account1.blob.core.windows.net/backups?sig=a',
+  'https://account1.blob.core.windows.net.example.com/backups',
+  'https://example.com/backups',
+]) {
+  test(`refuses "${address}" as the container for backups, without repeating it`, () => {
+    assert.throws(
+      () => parseSettings({ BACKUP_CONTAINER_URL: address }),
+      ({ message }: Error) =>
+        message.startsWith('BACKUP_CONTAINER_URL must be') && !message.includes(address),
+    );
+  });
+}

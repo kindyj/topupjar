@@ -21,6 +21,7 @@ interface Sending {
 interface TestSettings {
   port?: number;
   public_url?: string;
+  build_id?: string;
 }
 
 export type TestServer = Awaited<ReturnType<typeof startTestServer>>;

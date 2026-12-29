@@ -117,10 +117,14 @@ const ALLOWED_CODE = [
   ['server/src/testing/test-server.ts', NETWORK_CODE],
   ['server/src/ports/system-clock.ts', CLOCK_CODE],
   ['server/src/ports/sqlite-database.ts', SQLITE_CODE],
+  ['server/src/ports/azure-backup-store.ts', NETWORK_CODE],
+  ['server/src/ports/managed-identity.ts', NETWORK_CODE],
   // Neighbours of those files, which are let off nothing.
   ['server/src/testing/seed.ts', []],
   ['server/src/ports/clock.ts', []],
   ['server/src/ports/database.ts', []],
+  ['server/src/ports/backup-store.ts', []],
+  ['server/src/backups/daily-backup.ts', []],
   ['server/src/ledger/holds.ts', []],
   ['shared/src/health.ts', []],
 ];

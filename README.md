@@ -6,7 +6,7 @@ It serves the owner's apps: [Fork This Recipe](https://github.com/kindyj/forkthi
 
 ## Status
 
-Not live. The server's skeleton is built: settings, the migration runner, a health route, and the checks. Accounts, the jar itself, buying, connecting an app and the website are on the [board](https://github.com/users/kindyj/projects).
+Not live. The server's skeleton is built: settings, the migration runner, a health route, a daily backup, the deploy scripts and the checks. Accounts, the jar itself, buying, connecting an app and the website are on the [board](https://github.com/users/kindyj/projects).
 
 ## How it works
 

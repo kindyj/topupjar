@@ -19,6 +19,15 @@ test('answers ok with the time from the clock', async (t) => {
   });
 });
 
+test('names the build that is running', async (t) => {
+  const server = await startTestServer({}, { build_id: 'a-build' });
+  t.after(server.stop);
+
+  const reply = healthReplySchema.parse(await (await server.request('/api/health')).json());
+
+  assert.equal(reply.build_id, 'a-build');
+});
+
 test('fails when the database does not answer', async (t) => {
   const closed_database = openSqliteDatabase(':memory:');
   closed_database.close();

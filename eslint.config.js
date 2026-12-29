@@ -117,4 +117,14 @@ export default defineConfig(
   { files: ['server/src/testing/test-server.ts'], rules: forbid(CLOCK, SQLITE) },
   { files: ['server/src/ports/system-clock.ts'], rules: forbid(NETWORK, SQLITE) },
   { files: ['server/src/ports/sqlite-database.ts'], rules: forbid(NETWORK, CLOCK) },
+  {
+    files: [
+      'server/src/ports/azure-backup-store.ts',
+      'server/src/ports/managed-identity.ts',
+      // These two connect to a server of their own on this machine.
+      'server/src/ports/backup-upload.test.ts',
+      'server/src/start.test.ts',
+    ],
+    rules: forbid(CLOCK, SQLITE),
+  },
 );
