@@ -1,15 +1,18 @@
-import { createReadStream, type ReadStream } from 'node:fs';
-import { mkdir, rm, stat } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { createReadStream, existsSync, type ReadStream } from 'node:fs';
+import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
 
 import type { Database } from './database.ts';
 import type { Snapshots } from './snapshots.ts';
 
+const NAME_START = 'backup-snapshot-';
+
 interface FileSnapshotOptions {
   database: Database;
-  /** The file a snapshot is written to. Whatever is there is replaced. */
-  path: string;
+  /** Where the file is written. Each server gives its own a name nobody else uses. */
+  folder: string;
 }
 
 /**
@@ -19,7 +22,10 @@ interface FileSnapshotOptions {
  * The server answers nothing while SQLite writes the file. `backup` in node:sqlite would let it, but
  * came in Node 22.16, and package.json allows older ones.
  */
-export function fileSnapshots({ database, path }: FileSnapshotOptions): Snapshots {
+export function fileSnapshots({ database, folder }: FileSnapshotOptions): Snapshots {
+  // Not the process's number: two containers that share the disk can both have the same one.
+  const own_name = `${NAME_START}${randomUUID()}.db`;
+  const path = join(folder, own_name);
   const open_files = new Set<ReadStream>();
 
   async function remove() {
@@ -37,9 +43,9 @@ export function fileSnapshots({ database, path }: FileSnapshotOptions): Snapshot
 
   return {
     async take() {
-      // SQLite refuses to write over a file, such as one left by a server stopped halfway.
+      // SQLite refuses to write over a file, such as one that could not be removed.
       await remove();
-      await mkdir(dirname(path), { recursive: true });
+      await mkdir(folder, { recursive: true });
       database.run('VACUUM INTO ?', path);
       const { size } = await stat(path);
       return {
@@ -50,5 +56,11 @@ export function fileSnapshots({ database, path }: FileSnapshotOptions): Snapshot
       };
     },
     remove,
+    async removeLeftovers() {
+      if (!existsSync(folder)) return;
+      const names = await readdir(folder);
+      const leftovers = names.filter((name) => name.startsWith(NAME_START) && name !== own_name);
+      await Promise.all(leftovers.map((name) => rm(join(folder, name), { force: true })));
+    },
   };
 }

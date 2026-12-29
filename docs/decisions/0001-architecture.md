@@ -30,7 +30,7 @@ The base of this repository was carried over from Fork This Recipe, an earlier p
 
 ## Hosting
 
-- The plan is one Azure web app behind Cloudflare, like the owner's other apps. `docs/hosting.md` says what is in place, which today is nothing.
+- The plan is one Azure web app behind Cloudflare, like the owner's other apps. `docs/hosting.md` says what is in place.
 - The database is SQLite on the host's disk, with a daily backup switched on before the first real purchase.
 
 ## License

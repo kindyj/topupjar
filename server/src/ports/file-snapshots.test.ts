@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -19,7 +19,7 @@ async function setUp(t: TestContext) {
   });
   migrate(database, MIGRATIONS);
   const addJar = (id: string) => database.run('INSERT INTO jars VALUES (?)', id);
-  const snapshots = fileSnapshots({ database, path: join(folder, 'snapshot.db') });
+  const snapshots = fileSnapshots({ database, folder });
   return { folder, database, addJar, snapshots };
 }
 
@@ -55,13 +55,36 @@ test('a removed snapshot leaves no file, and removing it again does no harm', as
   assert.deepEqual(await readdir(folder), ['live.db']);
 });
 
-test('a snapshot replaces the file a stopped server left behind', async (t) => {
-  const { folder, snapshots } = await setUp(t);
-  await writeFile(join(folder, 'snapshot.db'), 'half a file');
-  const snapshot = await snapshots.take();
-  const text = await new Response(snapshot.read()).text();
-  assert.ok(text.startsWith('SQLite format 3'));
-  assert.equal(snapshot.size_bytes, (await stat(join(folder, 'snapshot.db'))).size);
+test('two servers that overlap write a snapshot each, and one removes only its own', async (t) => {
+  const { folder, database, snapshots } = await setUp(t);
+  const other = fileSnapshots({ database, folder });
+  await snapshots.take();
+  const others_snapshot = await other.take();
+  assert.equal((await readdir(folder)).length, 3);
+
+  await snapshots.remove();
+
+  const bytes = await new Response(others_snapshot.read()).bytes();
+  assert.ok(Buffer.from(bytes).toString('latin1').startsWith('SQLite format 3'));
+  assert.equal(others_snapshot.size_bytes, bytes.length);
+});
+
+test('the snapshots of stopped servers are removed, and nothing else is', async (t) => {
+  const { folder, database, snapshots } = await setUp(t);
+  await fileSnapshots({ database, folder }).take();
+  await writeFile(join(folder, 'last-backup.txt'), 'a time');
+  const own = await snapshots.take();
+
+  await snapshots.removeLeftovers();
+
+  assert.ok((await new Response(own.read()).text()).startsWith('SQLite format 3'));
+  await snapshots.remove();
+  assert.deepEqual((await readdir(folder)).sort(), ['last-backup.txt', 'live.db']);
+});
+
+test('there are no leftovers in a folder that is not there yet', async (t) => {
+  const { folder, database } = await setUp(t);
+  await fileSnapshots({ database, folder: join(folder, 'new-folder') }).removeLeftovers();
 });
 
 test('removing a snapshot closes the file, even one that was only partly read', async (t) => {
@@ -83,7 +106,7 @@ test('a database with no tables yet can be backed up and opened again', async (t
   });
   const restored_path = join(folder, 'restored.db');
 
-  const snapshot = await fileSnapshots({ database, path: join(folder, 'snapshot.db') }).take();
+  const snapshot = await fileSnapshots({ database, folder }).take();
   await writeFile(restored_path, snapshot.read());
 
   const restored = openSqliteDatabase(restored_path);

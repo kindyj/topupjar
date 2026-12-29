@@ -5,6 +5,7 @@
 #   bash scripts/deploy.sh                      from Git Bash
 #   bash scripts/deploy.sh --dry-run            everything except the upload
 #   bash scripts/deploy.sh --dry-run <branch>   the same, for another branch on GitHub
+# Add --before-backups while the daily backup is not set up yet.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1 # keeps Git Bash from rewriting az arguments that start with /
 
@@ -29,20 +30,26 @@ RECORD_WAIT_SECS="${DEPLOY_RECORD_WAIT_SECS:-600}"
 SITE_WAIT_SECS="${DEPLOY_SITE_WAIT_SECS:-300}"
 
 usage() {
-  echo "Usage: bash scripts/deploy.sh [--dry-run [branch]]" >&2
+  echo "Usage: bash scripts/deploy.sh [--before-backups] [--dry-run [branch]]" >&2
   exit 2
 }
 dry_run=false
+before_backups=false
 branch=main
-case "${1:-}" in
-  "") ;;
-  --dry-run)
-    [ $# -le 2 ] || usage
-    dry_run=true
-    branch="${2:-main}"
-    ;;
-  *) usage ;;
-esac
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --before-backups) before_backups=true ;;
+    --dry-run)
+      dry_run=true
+      if [ $# -gt 1 ] && [[ "$2" != --* ]]; then
+        branch="$2"
+        shift
+      fi
+      ;;
+    *) usage ;;
+  esac
+  shift
+done
 this_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
 # The temporary folder. A dry run that finishes keeps the zip in it.
@@ -180,6 +187,12 @@ main() {
   [ "$(setting PUBLIC_URL)" = "$SITE" ] || refuse "PUBLIC_URL must be $SITE."
   [ "$(settings_matching "name=='VISITOR_HEADER' && value!=''")" = 1 ] ||
     refuse "VISITOR_HEADER must be set."
+  if $before_backups; then
+    echo "Not checked, as --before-backups asks: that the daily backup is set up."
+  else
+    [ "$(settings_matching "name=='BACKUP_CONTAINER_URL'")" = 1 ] ||
+      refuse "BACKUP_CONTAINER_URL is not set. While there is no backup yet, add --before-backups."
+  fi
   startup="$(azure webapp config show -g "$GROUP" -n "$APP" --query appCommandLine)" ||
     fail "could not read the web app's startup command."
   [ -z "$startup" ] ||
@@ -190,7 +203,7 @@ main() {
   step "Checks, on the files of that commit"
   (
     cd "$work/source"
-    npm ci --no-audit --no-fund
+    npm ci --ignore-scripts --no-audit --no-fund
     npm test
     npm run typecheck
     npm run lint

@@ -79,11 +79,18 @@ describe('a deploy that succeeds', { concurrency: true }, () => {
     const { status, output } = await deploy();
     assert.equal(status, 0, output);
     assert.deepEqual(noted('npm-calls'), [
-      'ci --no-audit --no-fund',
+      'ci --ignore-scripts --no-audit --no-fund',
       'test',
       'run typecheck',
       'run lint',
     ]);
+  });
+
+  test('goes ahead without the backup setting when told it comes before the backups', async (t) => {
+    const { commit, deploy, uploaded } = await scratchClone(t);
+    const { status, output } = await deploy({ BACKUP_SETTINGS: '0' }, ['--before-backups']);
+    assert.equal(status, 0, output);
+    assert.equal(uploaded(), `${commit}-new reviewed`);
   });
 
   test('names the subscription in every az call, and empties the old files', async (t) => {

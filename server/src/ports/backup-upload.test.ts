@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -64,12 +64,13 @@ test('a whole snapshot arrives though the disk changes its modified time meanwhi
   database.exec('CREATE TABLE notes (words TEXT) STRICT');
   // More than one read of the file.
   database.run('INSERT INTO notes VALUES (?)', 'words '.repeat(100_000));
-  const path = join(folder, 'snapshot.db');
-  const snapshots = fileSnapshots({ database, path });
+  const snapshots = fileSnapshots({ database, folder });
   const { store, uploads } = await startStore(t);
 
   const backup = await store.open('a.db');
   const snapshot = await snapshots.take();
+  const [name = assert.fail()] = (await readdir(folder)).filter((file) => file !== 'live.db');
+  const path = join(folder, name);
   // As a network disk does when it settles the time of a file just written.
   const { mtimeMs } = await stat(path);
   await utimes(path, new Date(mtimeMs + 5000), new Date(mtimeMs + 5000));

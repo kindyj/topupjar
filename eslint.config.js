@@ -121,8 +121,9 @@ export default defineConfig(
     files: [
       'server/src/ports/azure-backup-store.ts',
       'server/src/ports/managed-identity.ts',
-      // It connects to a server of its own on this machine.
+      // These two connect to a server of their own on this machine.
       'server/src/ports/backup-upload.test.ts',
+      'server/src/start.test.ts',
     ],
     rules: forbid(CLOCK, SQLITE),
   },

@@ -29,15 +29,17 @@ const app = createApp({
 const server = app.listen(port, host, (error) => {
   if (error) throw error;
   console.log('Top Up Jar is listening on', server.address());
+  const data_folder = resolve(repository_root, data_dir);
+  const snapshots = fileSnapshots({ database, folder: data_folder });
+  snapshots.removeLeftovers().catch(console.error);
   if (backup_container_url === undefined) {
     console.log('The database is not backed up: BACKUP_CONTAINER_URL is not set.');
     return;
   }
   console.log(`The database is backed up once a day to ${backup_container_url}.`);
-  const data_folder = resolve(repository_root, data_dir);
   startBackups({
     clock: systemClock,
-    snapshots: fileSnapshots({ database, path: join(data_folder, 'backup-snapshot.db') }),
+    snapshots,
     backup_store: azureBackupStore({
       container_url: backup_container_url,
       clock: systemClock,

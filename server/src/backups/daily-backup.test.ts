@@ -36,7 +36,7 @@ async function setUp(t: TestContext) {
         },
       }),
     },
-    snapshots: fileSnapshots({ database, path: join(folder, 'snapshot.db') }),
+    snapshots: fileSnapshots({ database, folder }),
     last_backup: fileLastBackup(join(folder, 'last-backup.txt')),
     log_line: (line) => lines.push(line),
     log_error: (error) => errors.push(error),
@@ -129,6 +129,7 @@ test('a database that cannot be read is logged, not thrown', async (t) => {
 test('a started server checks at once and then every hour', async (t) => {
   const { options, clock } = await setUp(t);
   t.mock.timers.enable({ apis: ['setInterval'] });
+  let checks_count = 0;
   let noteCheck = () => {};
   const nextCheck = () =>
     new Promise<void>((resolve) => {
@@ -136,6 +137,7 @@ test('a started server checks at once and then every hour', async (t) => {
     });
   const last_backup = {
     async read() {
+      checks_count += 1;
       noteCheck();
       return clock.now();
     },
@@ -147,7 +149,10 @@ test('a started server checks at once and then every hour', async (t) => {
   await first_check;
   for (let hour = 0; hour < 2; hour += 1) {
     const check = nextCheck();
-    t.mock.timers.tick(HOUR_MS);
+    t.mock.timers.tick(HOUR_MS - 1);
+    assert.equal(checks_count, hour + 1);
+    t.mock.timers.tick(1);
     await check;
+    assert.equal(checks_count, hour + 2);
   }
 });

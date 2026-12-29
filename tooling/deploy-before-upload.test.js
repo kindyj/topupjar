@@ -48,6 +48,11 @@ describe('uploads nothing when', { concurrency: true }, () => {
     ],
     ['PUBLIC_URL is missing', { PUBLIC_URL_SETTING: '' }, /REFUSED: PUBLIC_URL must be/],
     ['VISITOR_HEADER is missing', { VISITOR_HEADERS: '0' }, /REFUSED: VISITOR_HEADER must be set/],
+    [
+      'the backup is not set up',
+      { BACKUP_SETTINGS: '0' },
+      /REFUSED: BACKUP_CONTAINER_URL is not set.*--before-backups/,
+    ],
     ['the startup command cannot be read', { CONFIG_SHOW_FAILS: 'yes' }, /could not read the web/],
     ['a startup command is set', { STARTUP_COMMAND: 'npm start' }, /has a startup command/],
     ['the direct address answers', { DIRECT_BEFORE: '200' }, /REFUSED: .* did not answer 403/],
@@ -84,7 +89,12 @@ describe('uploads nothing when', { concurrency: true }, () => {
     });
   }
 
-  for (const args of [['unreviewed'], ['--dryrun'], ['--dry-run', 'unreviewed', 'more']]) {
+  for (const args of [
+    ['unreviewed'],
+    ['--dryrun'],
+    ['--dry-run', 'unreviewed', 'more'],
+    ['--before-backups', 'unreviewed'],
+  ]) {
     test(`the options are ${args.join(' ')}`, async (t) => {
       const { deploy, uploaded } = await scratchClone(t);
       const { status, output } = await deploy({}, args);
@@ -113,6 +123,19 @@ describe('a dry run', { concurrency: true }, () => {
     assert.match(output, /Dry run finished/);
     assert.match(output, /would have been refused for 2 reason/);
     assert.equal(uploaded(), undefined);
+  });
+
+  test('takes the flag for a time before the backups, before or after its own', async (t) => {
+    const settings = { BACKUP_SETTINGS: '0' };
+    for (const args of [
+      ['--before-backups', '--dry-run'],
+      ['--dry-run', '--before-backups'],
+    ]) {
+      const { deploy, uploaded } = await scratchClone(t);
+      const { status, output } = await deploy(settings, args);
+      assert.equal(status, 0, output);
+      assert.equal(uploaded(), undefined);
+    }
   });
 
   test('of another branch on GitHub packages that branch and says it is not main', async (t) => {

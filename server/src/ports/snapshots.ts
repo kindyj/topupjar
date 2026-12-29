@@ -4,6 +4,8 @@ export interface Snapshots {
   take(): Promise<Snapshot>;
   /** Does nothing when there is none. */
   remove(): Promise<void>;
+  /** Removes the snapshots of servers that ran before. For a server that starts. */
+  removeLeftovers(): Promise<void>;
 }
 
 export interface Snapshot {

@@ -65,6 +65,7 @@ case "$*" in
   *"name=='SCM_DO_BUILD_DURING_DEPLOYMENT'"*) echo "\${BUILD_SETTING-false}" ;;
   *"name=='PUBLIC_URL'"*) echo "\${PUBLIC_URL_SETTING-https://topupjar.com}" ;;
   *"name=='VISITOR_HEADER' && value!=''"*) echo "\${VISITOR_HEADERS-1}" ;;
+  *"name=='BACKUP_CONTAINER_URL'"*) echo "\${BACKUP_SETTINGS-1}" ;;
   *"config show"*) [ -z "\${CONFIG_SHOW_FAILS:-}" ] && echo "\${STARTUP_COMMAND:-}" ;;
   *"webapp deploy"*)
     [ -z "\${UPLOAD_FAILS:-}" ] || exit 1
