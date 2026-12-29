@@ -1,6 +1,6 @@
 # Hosting
 
-**The web app exists, and nothing is deployed to it.** As of 2026-12-29 the domain is bought and attached, the web app is created, locked and configured, and the place for the backups is made. No mail domain, Stripe account setting or Google client is there yet, and no backup has been made, since no server runs. This page is the set-up that `scripts/deploy.sh`, `azure/origin-access.json` and `server/src/backups/` are written for. What is there is under [In place](#in-place), and everything else is what will be. Each part moves there with its date when it is done and checked.
+**The server's skeleton is deployed.** As of 2026-12-29 the domain is bought and attached, the web app is created, locked and configured, the first deploy and the first backup are done, and the mail domain is verified. No Stripe account setting or Google client is there yet, and a restore has not been tried. This page is the set-up that `scripts/deploy.sh`, `azure/origin-access.json` and `server/src/backups/` are written for. What is there is under [In place](#in-place), and everything else is what will be. Each part moves there with its date when it is done and checked.
 
 **Every change to Azure or DNS needs the owner's approval in that conversation, and so does every deploy.** Only the owner, or an agent the owner asked in that conversation, runs a command on this page. Nothing scheduled deploys, and nothing in CI does.
 
@@ -27,7 +27,7 @@ The set-up is copied from Fork This Recipe, an earlier project of the same owner
 
 ### Not covered here
 
-- **Mail:** sign-in links from `mail.topupjar.com` through Resend.
+- **Mail:** sign-in links from `mail.topupjar.com` through Resend. The domain and a key are [in place](#in-place); the code that sends is not built.
 - **Payments:** Stripe, in test mode until the owner decides otherwise.
 - **Sign in with Google:** a web client of its own in Google Cloud.
 
@@ -227,13 +227,16 @@ Read back on 2026-12-29:
 - **Resource group `topupjar`** and in it the **web app `topupjar`**, on the plan the owner's other apps share. Node 22, HTTPS only, TLS 1.2, HTTP/2, always on, FTPS disabled, session affinity off, with a system-assigned identity.
 - **The access rules** are applied, default deny: the 22 of `azure/origin-access.json` and the "Deny all" that Azure adds itself. `https://topupjar.azurewebsites.net/` answers 403.
 - **Sign-in by password** to the deploy and FTP services is off.
-- **The settings** `HOST`, `DATA_DIR`, `DATABASE_PATH`, `SCM_DO_BUILD_DURING_DEPLOYMENT`, `PUBLIC_URL`, `VISITOR_HEADER` and `BACKUP_CONTAINER_URL` are set. The names were listed, not the values.
+- **The settings** `HOST`, `DATA_DIR`, `DATABASE_PATH`, `SCM_DO_BUILD_DURING_DEPLOYMENT`, `PUBLIC_URL`, `VISITOR_HEADER`, `BACKUP_CONTAINER_URL` and `RESEND_API_KEY` are set. The names were listed, not the values.
 - **The three DNS records** of the table above are at Cloudflare, and `topupjar.com` is among the web app's host names. The zone's SSL/TLS mode is the same as on forkthisrecipe.com.
 - **The `www` redirect** is Cloudflare's "Redirect from WWW to root" rule. `https://www.topupjar.com/a?b=1` answers 301 to `https://topupjar.com/a?b=1`, and `http://topupjar.com/` answers 301 to https.
-- **https://topupjar.com** answers 200 with Azure's own placeholder page, through Cloudflare. Nothing of this repository is deployed.
+- **The first deploy** was `bash scripts/deploy.sh` on 2026-12-29, of commit `e10759f`. https://topupjar.com/api/health answers `ok` through Cloudflare and names that build. `https://topupjar.com/` answers 404, since the skeleton has no page.
+- **The first backup** arrived as the server started: one file of 4,096 bytes in the container, the empty database.
+- **The mail domain `mail.topupjar.com`** is verified at Resend (us-east-1, sending only, open and click tracking off). Its four records are at Cloudflare, DNS only: a TXT at `resend._domainkey.mail`, an MX and a TXT at `send.mail`, and a CNAME at `rsend.mail`.
+- **The setting `RESEND_API_KEY`** holds a Resend key that may only send, and only from `mail.topupjar.com`. No code reads it yet: sign-in by email link is not built.
 - **Storage account `topupjarbackups`** (East US 2, `Standard_LRS`) with the container `backups`: no public access, no shared-key access, HTTPS only, TLS 1.2. A deleted backup and a deleted container can each be brought back for 30 days, and the rule of `azure/backup-retention.json` is on.
 - **The two roles** are on that container only: the web app's identity may write there, and the owner may read there.
 
 The place for the backups was made before the first deploy, which is another order than under [Creating it](#creating-it). So the first deploy needs no `--before-backups`, and makes the first backup as the server starts.
 
-Not done yet: a deploy, a first backup, a restore tried.
+Not done yet: a restore tried.

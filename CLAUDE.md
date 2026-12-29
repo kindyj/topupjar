@@ -4,7 +4,7 @@ A jar of AI credits that a person buys once and spends in any of the owner's app
 
 What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository is built in `docs/decisions/0001-architecture.md`. Read both before designing anything. A new decision gets its own numbered file beside them. Read `GOTCHAS.md` before acting: it lists traps already hit here.
 
-**What is built today:** the server's skeleton (settings, the migration runner, the health route, the lint and import rules, CI), the daily backup and the deploy scripts. Nothing is deployed. No accounts, no entries, no purchases, no website. The board holds the rest.
+**What is built today:** the server's skeleton (settings, the migration runner, the health route, the lint and import rules, CI), the daily backup and the deploy scripts. That skeleton is deployed to topupjar.com. No accounts, no entries, no purchases, no website. The board holds the rest.
 
 ## Stack
 
@@ -75,4 +75,4 @@ Everything attached to this repository is public: issues, pull request titles an
 
 ## Hosting and deploys
 
-The web app exists and nothing is deployed to it. `docs/hosting.md` says what is planned, what is in place, and the commands for creating it, deploying and restoring a backup. `scripts/deploy.sh` is run only by the owner or an agent the owner asked in that conversation. Creating or changing anything in Azure, DNS, Stripe, Google Cloud or Resend needs the owner's say-so in that conversation, and so does every deploy.
+The server's skeleton is deployed to the web app. `docs/hosting.md` says what is planned, what is in place, and the commands for creating it, deploying and restoring a backup. `scripts/deploy.sh` is run only by the owner or an agent the owner asked in that conversation. Creating or changing anything in Azure, DNS, Stripe, Google Cloud or Resend needs the owner's say-so in that conversation, and so does every deploy.
