@@ -1,6 +1,6 @@
 # Hosting
 
-**The web app exists, and nothing is deployed to it.** As of 2026-12-29 the domain is bought and the web app is created and locked. No app setting, DNS record, custom hostname, storage account, mail domain, Stripe account setting or Google client is there yet. This page is the set-up that `scripts/deploy.sh`, `azure/origin-access.json` and `server/src/backups/` are written for. What is there is under [In place](#in-place), and everything else is what will be. Each part moves there with its date when it is done and checked.
+**The web app exists, and nothing is deployed to it.** As of 2026-12-29 the domain is bought and attached, the web app is created, locked and configured, and the place for the backups is made. No mail domain, Stripe account setting or Google client is there yet, and no backup has been made, since no server runs. This page is the set-up that `scripts/deploy.sh`, `azure/origin-access.json` and `server/src/backups/` are written for. What is there is under [In place](#in-place), and everything else is what will be. Each part moves there with its date when it is done and checked.
 
 **Every change to Azure or DNS needs the owner's approval in that conversation, and so does every deploy.** Only the owner, or an agent the owner asked in that conversation, runs a command on this page. Nothing scheduled deploys, and nothing in CI does.
 
@@ -11,7 +11,7 @@ The set-up is copied from Fork This Recipe, an earlier project of the same owner
 ### The app and Cloudflare
 
 - **The web app** is described under [In place](#in-place). It runs on the plan the owner's other apps share, so it shares that plan's CPU and memory.
-- **The domain `topupjar.com`** was bought at Cloudflare on 2026-12-29. It has no DNS record yet.
+- **The domain `topupjar.com`** was bought at Cloudflare on 2026-12-29. Its records are below and are in place.
 - **https://topupjar.com** reaches the app through Cloudflare's proxy. Visitors get Cloudflare's certificate.
 
 | Record | Name           | Points to                                                                      | Proxied |
@@ -225,5 +225,15 @@ az storage blob list --account-name topupjarbackups --container-name backups --a
 Read back on 2026-12-29:
 
 - **Resource group `topupjar`** and in it the **web app `topupjar`**, on the plan the owner's other apps share. Node 22, HTTPS only, TLS 1.2, HTTP/2, always on, FTPS disabled, session affinity off, with a system-assigned identity.
-- **The access rules** are applied: 23 rules, default deny. `https://topupjar.azurewebsites.net/` answers 403.
+- **The access rules** are applied, default deny: the 22 of `azure/origin-access.json` and the "Deny all" that Azure adds itself. `https://topupjar.azurewebsites.net/` answers 403.
 - **Sign-in by password** to the deploy and FTP services is off.
+- **The settings** `HOST`, `DATA_DIR`, `DATABASE_PATH`, `SCM_DO_BUILD_DURING_DEPLOYMENT`, `PUBLIC_URL`, `VISITOR_HEADER` and `BACKUP_CONTAINER_URL` are set. The names were listed, not the values.
+- **The three DNS records** of the table above are at Cloudflare, and `topupjar.com` is among the web app's host names. The zone's SSL/TLS mode reads "Full" with automatic mode on, as on forkthisrecipe.com.
+- **The `www` redirect** is Cloudflare's "Redirect from WWW to root" rule. `https://www.topupjar.com/a?b=1` answers 301 to `https://topupjar.com/a?b=1`, and `http://topupjar.com/` answers 301 to https.
+- **https://topupjar.com** answers 200 with Azure's own placeholder page, through Cloudflare. Nothing of this repository is deployed.
+- **Storage account `topupjarbackups`** (East US 2, `Standard_LRS`) with the container `backups`: no public access, no shared-key access, HTTPS only, TLS 1.2. A deleted backup and a deleted container can each be brought back for 30 days, and the rule of `azure/backup-retention.json` is on.
+- **The two roles** are on that container only: the web app's identity may write there, and the owner may read there.
+
+The place for the backups was made before the first deploy, which is another order than under [Creating it](#creating-it). So the first deploy needs no `--before-backups`, and makes the first backup as the server starts.
+
+Not done yet: a deploy, a first backup, a restore tried.
