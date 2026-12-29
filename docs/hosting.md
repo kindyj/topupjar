@@ -228,7 +228,7 @@ Read back on 2026-12-29:
 - **The access rules** are applied, default deny: the 22 of `azure/origin-access.json` and the "Deny all" that Azure adds itself. `https://topupjar.azurewebsites.net/` answers 403.
 - **Sign-in by password** to the deploy and FTP services is off.
 - **The settings** `HOST`, `DATA_DIR`, `DATABASE_PATH`, `SCM_DO_BUILD_DURING_DEPLOYMENT`, `PUBLIC_URL`, `VISITOR_HEADER` and `BACKUP_CONTAINER_URL` are set. The names were listed, not the values.
-- **The three DNS records** of the table above are at Cloudflare, and `topupjar.com` is among the web app's host names. The zone's SSL/TLS mode reads "Full" with automatic mode on, as on forkthisrecipe.com.
+- **The three DNS records** of the table above are at Cloudflare, and `topupjar.com` is among the web app's host names. The zone's SSL/TLS mode is the same as on forkthisrecipe.com.
 - **The `www` redirect** is Cloudflare's "Redirect from WWW to root" rule. `https://www.topupjar.com/a?b=1` answers 301 to `https://topupjar.com/a?b=1`, and `http://topupjar.com/` answers 301 to https.
 - **https://topupjar.com** answers 200 with Azure's own placeholder page, through Cloudflare. Nothing of this repository is deployed.
 - **Storage account `topupjarbackups`** (East US 2, `Standard_LRS`) with the container `backups`: no public access, no shared-key access, HTTPS only, TLS 1.2. A deleted backup and a deleted container can each be brought back for 30 days, and the rule of `azure/backup-retention.json` is on.
