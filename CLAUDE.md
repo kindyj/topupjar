@@ -1,6 +1,6 @@
 # Top Up Jar
 
-A jar of AI credits that a person buys once and spends in any of the owner's apps, for the website topupjar.com. It holds money that people paid. The repository is public: nothing secret or personal goes in a file, a commit message, a branch name or an issue.
+A jar of AI credits that a person buys once and spends in any of the owner's apps, for the website topupjar.com. It holds AI credits that people paid for. The repository is public: nothing secret or personal goes in a file, a commit message, a branch name or an issue.
 
 What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository is built in `docs/decisions/0001-architecture.md`. Read both before designing anything. A new decision gets its own numbered file beside them. Read `GOTCHAS.md` before acting: it lists traps already hit here.
 
@@ -24,9 +24,9 @@ What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository
 - **A balance is never stored.** It is what a jar's entries add up to, less its open holds. An entry is added and never updated or deleted.
 - **AI credits move only inside `database.transaction`,** which is synchronous and never waits. Read the balance, check it and write the entry in the same one.
 - **Check a row again after an `await`.** What was read before it may have changed, so the write that follows re-reads it inside the transaction.
-- **Every request that moves AI credits carries an id from its sender,** and the same id twice does it once.
+- **Every request that moves AI credits carries an id from its sender,** and the same id twice does it once. An id belongs to its sender (one connection, or one signed-in person). The same id with different contents is refused, not done again.
 - **Amounts are whole AI credits in `INTEGER` columns.** No fractions, no floats, no arithmetic on dollars.
-- **Every query on a jar's entries filters by the signed-in person or by the connection that asked.** One person never reads or changes another's jar, and one app never reads another app's holds.
+- **Every query on entries or holds names the jar it is for, and that jar comes from the signed-in person or from the connection that asked, never from what the request says.** One person never reads or changes another's jar. An app reads its jar's balance, which counts every app's entries and holds, but it sees and settles only the holds it made. Three things reach a jar another way: the owner's admin routes, a transfer (which adds to the receiver's jar), and a call from the payment provider (which finds the jar by the checkout the server started).
 - **A secret is stored only as its hash:** session tokens, connection tokens, an app's secret.
 - **The schema changes only by adding to the end of `MIGRATIONS`** in `server/src/migrations.ts`. A migration that has reached the live site is never edited: the server counts the ones a database has had.
 - **Tests come before the implementation,** and a change is one feature slice.
@@ -58,7 +58,7 @@ All three checks must be clean before a change is done.
 
 ## Where the owner must write or approve
 
-Money, sign-in, anything that reads or deletes personal data, and hosting or DNS are no-go zones for unreviewed AI work. A pull request that touches entries, holds, purchases, transfers, refunds, sign-in, connections, account deletion, `azure/` or `scripts/deploy*` gets a second independent review and says so in its body.
+Money, sign-in, anything that reads or deletes personal data, and hosting or DNS are no-go zones for unreviewed AI work. A pull request that touches entries, holds, purchases, transfers, refunds, grants, what is owed, sign-in, apps, connections, the admin gate, account deletion, `azure/` or `scripts/deploy*` gets a second independent review and says so in its body.
 
 Taking real payments is the owner's decision alone. Nothing switches Stripe from test mode to live, and no agent sets a live key.
 

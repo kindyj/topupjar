@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { errorReplySchema } from '@topupjar/shared';
 
+import { openSqliteDatabase } from './ports/sqlite-database.ts';
 import { startTestServer } from './testing/test-server.ts';
 
 test('every answer tells the browser to be strict', async (t) => {
@@ -36,6 +37,18 @@ test('an unknown path below /api answers 404 as JSON', async (t) => {
 
   assert.equal(response.status, 404);
   assert.deepEqual(errorReplySchema.parse(await response.json()), { error: 'Not found.' });
+});
+
+test('says no-store when a route throws', async (t) => {
+  const closed_database = openSqliteDatabase(':memory:');
+  closed_database.close();
+  const server = await startTestServer({ database: closed_database });
+  t.after(server.stop);
+
+  const response = await server.request('/api/health');
+
+  assert.equal(response.status, 500);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
 });
 
 test('a body that is not JSON answers 400 and logs nothing', async (t) => {

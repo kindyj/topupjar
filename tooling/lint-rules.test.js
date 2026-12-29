@@ -32,6 +32,8 @@ const FORBIDDEN = [
   ["export const socket = new WebSocket('/');", GLOBAL],
   ["export const source = new EventSource('/');", GLOBAL],
   ["export const reply = globalThis.fetch('/');", PROPERTY],
+  ["export const reply = window.fetch('/');", PROPERTY],
+  ["export const reply = self.fetch('/');", PROPERTY],
   ["export const reply = global.fetch('/');", PROPERTY],
   ["export const socket = new globalThis.WebSocket('/');", PROPERTY],
   ["export { request } from 'node:http';", IMPORT],

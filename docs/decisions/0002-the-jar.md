@@ -1,13 +1,13 @@
 # The jar
 
-What Top Up Jar is and does, as the owner decided in a design session on 2026-12-29. Each line is a decision; a later decision that changes one gets its own numbered file and says which line it replaces.
+What Top Up Jar is and does, as the owner decided in a design session on 2026-12-29 that started from his note of 2026-12-25. Each line is a decision; a later decision that changes one gets its own numbered file and says which line it replaces.
 
 The words used here are defined in `GLOSSARY.md`.
 
 ## What it is
 
 - A service of its own at `topupjar.com` that holds AI credits. A person buys them once and spends them in any app connected to their jar. No app holds a balance.
-- It replaces a subscription in each app. No subscription is planned.
+- It takes the place of a subscription in each app.
 - Each app keeps its own free allowance and spends that first. A person with no jar loses nothing.
 - If the jar cannot be reached, paid use stops and free use carries on.
 
@@ -33,7 +33,7 @@ The words used here are defined in `GLOSSARY.md`.
 - AI credits are sold on the jar's website by Stripe Checkout, in three packs: $5 for 500, $10 for 1,000, $25 for 2,500. There is no bonus for a larger pack.
 - US dollars only, and only to a card with a US billing address.
 - Every purchase is a fresh checkout. The jar stores no card and no payment details, and nothing is charged without the person pressing Buy.
-- Each purchase records where it came from. Every AI credit is spendable in every app. A setting can limit the AI credits from one source to the app that sold them; it is off, and is turned on only when the owner says so.
+- Each purchase records where it came from. Every AI credit is spendable in every app. A setting can limit the AI credits from one source to the app that sold them; it is off, and is turned on only when the owner says so. When it is on, the limited AI credits are spent first.
 - An iPhone app neither sells nor spends AI credits until that app sells them by in-app purchase. No iPhone app shows a link to buy on the web.
 - Stripe runs in test mode until the owner decides to take real payments.
 

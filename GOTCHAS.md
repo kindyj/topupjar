@@ -3,6 +3,7 @@
 Traps already hit in this repository. Read before acting; add one as a rule, then the reason.
 
 - **To compare a row from the database with an object in a test, spread it first: `{ ...database.get(sql) }`, or parse it with a zod schema.** `node:sqlite` gives a row with no prototype, and `assert.deepEqual` holds that no object literal equals it. (Node 22.23.5, 2026-12-29)
+- **Run `npm run lint` after the last edit to any file, Markdown included, and before the commit.** The formatter check covers the docs, so a file written after the last local run fails in CI.
 - **Import a file in `server/` or `shared/` with its `.ts` extension, never `.js`.** The client's bundler will read `shared/` from source and does not map `./health.js` to `health.ts`.
 - **A column or property may not be named `data`, `info`, `temp`, `result`, `utils`, `manager`, `process` or `handle` either.** `id-denylist` reports object keys as well as variables. Reading `reply.data` from a library is allowed; rename it when destructuring.
 - **An agent cannot open `.env.example` with its file tools.** The deny rule for `.env.*` in `.claude/settings.json` covers it. The settings are defined in `server/src/settings.ts`.
