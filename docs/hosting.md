@@ -27,7 +27,7 @@ The set-up is copied from Fork This Recipe, an earlier project of the same owner
 
 ### Not covered here
 
-- **Mail:** sign-in links from `mail.topupjar.com` through Resend.
+- **Mail:** sign-in links from `mail.topupjar.com` through Resend. The domain and a key are [in place](#in-place); the code that sends is not built.
 - **Payments:** Stripe, in test mode until the owner decides otherwise.
 - **Sign in with Google:** a web client of its own in Google Cloud.
 
