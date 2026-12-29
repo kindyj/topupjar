@@ -1,6 +1,6 @@
 # Hosting
 
-**The server's skeleton is deployed.** As of 2026-12-29 the domain is bought and attached, the web app is created, locked and configured, the first deploy and the first backup are done, and the mail domain is verified. No Stripe account setting or Google client is there yet, and a restore has not been tried. This page is the set-up that `scripts/deploy.sh`, `azure/origin-access.json` and `server/src/backups/` are written for. What is there is under [In place](#in-place), and everything else is what will be. Each part moves there with its date when it is done and checked.
+**The server's skeleton is deployed.** As of 2026-12-29 the domain is bought and attached, the web app is created, locked and configured, the first deploy and the first backup are done, and the mail domain is verified. A restore has been tried once, on the empty database. No Stripe setting or Google client is there yet. This page is the set-up that `scripts/deploy.sh`, `azure/origin-access.json` and `server/src/backups/` are written for. What is there is under [In place](#in-place), and everything else is what will be. Each part moves there with its date when it is done and checked.
 
 **Every change to Azure or DNS needs the owner's approval in that conversation, and so does every deploy.** Only the owner, or an agent the owner asked in that conversation, runs a command on this page. Nothing scheduled deploys, and nothing in CI does.
 
@@ -191,7 +191,7 @@ az storage blob list --account-name topupjarbackups --container-name backups --a
 
 ### Restoring a backup
 
-**Only with the owner's approval: it replaces the live database.** Everything saved since the backup is lost, and what was deleted since comes back. Opening a restored snapshot is tested (`server/src/ports/file-snapshots.test.ts`). The steps have not been tried on this host.
+**Only with the owner's approval: it replaces the live database.** Everything saved since the backup is lost, and what was deleted since comes back. Opening a restored snapshot is tested (`server/src/ports/file-snapshots.test.ts`). The steps were tried on this host on 2026-12-29 with the empty database, see [In place](#in-place).
 
 **Try it once as soon as the first backup exists,** while nobody has a jar. Until the first migration the database has no tables, so that try proves only that a file can be put in place and the server starts from it. Try it again once there are test entries to compare, before the first real purchase.
 
@@ -205,7 +205,14 @@ az storage blob list --account-name topupjarbackups --container-name backups --a
    ```
 
 2. Stop the app: `az webapp stop -g topupjar -n topupjar`
-3. Set the old database aside. In the app's Advanced Tools (Kudu, at `https://topupjar.scm.azurewebsites.net`), open a shell and rename `/home/data/topupjar.db` to `before-restore.db`. If there is a `topupjar.db-journal`, rename it to `before-restore.db-journal`: SQLite would otherwise apply the old database's journal to the restored one.
+3. Set the old database aside. In the app's Advanced Tools (Kudu, at `https://topupjar.scm.azurewebsites.net`), open a shell and rename `/home/data/topupjar.db` to `before-restore.db`. If there is a `topupjar.db-journal`, rename it to `before-restore.db-journal`: SQLite would otherwise apply the old database's journal to the restored one. The same service runs a command without the browser, and still answers while the app is stopped. Put `{"command":"mv /home/data/topupjar.db /home/data/before-restore.db","dir":"/home"}` in a file `cmd.json` and, from that folder:
+
+   ```sh
+   export MSYS_NO_PATHCONV=1
+   az rest --method post --url https://topupjar.scm.azurewebsites.net/api/command \
+     --resource https://management.azure.com/ --body @cmd.json --headers Content-Type=application/json
+   ```
+
 4. Put the backup at `DATABASE_PATH`. **`--clean false` matters:** cleaning would empty the folder the file goes to, which holds everything the server has written. `--track-status false` is there because the app is stopped: the command would otherwise wait for it to start. The first line is needed again in a new shell.
 
    ```sh
@@ -229,7 +236,8 @@ Read back on 2026-12-29:
 - **Sign-in by password** to the deploy and FTP services is off.
 - **The settings** `HOST`, `DATA_DIR`, `DATABASE_PATH`, `SCM_DO_BUILD_DURING_DEPLOYMENT`, `PUBLIC_URL`, `VISITOR_HEADER`, `BACKUP_CONTAINER_URL` and `RESEND_API_KEY` are set. The names were listed, not the values.
 - **The three DNS records** of the table above are at Cloudflare, and `topupjar.com` is among the web app's host names. The zone's SSL/TLS mode is the same as on forkthisrecipe.com.
-- **The `www` redirect** is Cloudflare's "Redirect from WWW to root" rule. `https://www.topupjar.com/a?b=1` answers 301 to `https://topupjar.com/a?b=1`, and `http://topupjar.com/` answers 301 to https.
+- **The `www` redirect** is Cloudflare's "Redirect from WWW to root" rule. `https://www.topupjar.com/a?b=1` answers 301 to `https://topupjar.com/a?b=1`.
+- **Cloudflare's "Always Use HTTPS"** is on for the zone. `http://topupjar.com/` and `http://www.topupjar.com/` answer 301 to the same address on https, from Cloudflare.
 - **The first deploy** was `bash scripts/deploy.sh` on 2026-12-29, of commit `e10759f`. https://topupjar.com/api/health answers `ok` through Cloudflare and names that build. `https://topupjar.com/` answers 404, since the skeleton has no page.
 - **The first backup** arrived as the server started: one file of 4,096 bytes in the container, the empty database.
 - **The mail domain `mail.topupjar.com`** is verified at Resend (us-east-1, sending only, open and click tracking off). Its four records are at Cloudflare, DNS only: a TXT at `resend._domainkey.mail`, an MX and a TXT at `send.mail`, and a CNAME at `rsend.mail`.
@@ -239,4 +247,6 @@ Read back on 2026-12-29:
 
 The place for the backups was made before the first deploy, which is another order than under [Creating it](#creating-it). So the first deploy needs no `--before-backups`, and makes the first backup as the server starts.
 
-Not done yet: a restore tried.
+- **A restore was tried** on 2026-12-29 with that first backup, following [Restoring a backup](#restoring-a-backup): downloaded, `integrity_check` printed `ok`, the app stopped, the old file renamed with the command above, the backup uploaded, the app started. The file on the host had the same SHA-256 as the backup, and `/api/health` answered `ok` with the same build. The database has no tables yet, so this proves that a file can be put in place and the server starts from it, and nothing about entries. `before-restore.db` and the downloaded copy were deleted.
+
+Not done yet: a restore with entries to compare, before the first real purchase.
