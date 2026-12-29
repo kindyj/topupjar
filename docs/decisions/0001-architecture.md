@@ -1,0 +1,38 @@
+# Architecture
+
+The base of this repository was carried over from Fork This Recipe, an earlier project of the same owner: the workspace layout, the ports, the migration runner, the lint and import rules and the CI. What the jar does is in `0002-the-jar.md`.
+
+## Shape
+
+- One npm workspace repo, TypeScript strict everywhere: `server/` (Node 22, Express and built-in SQLite) and `shared/` (zod schemas and the types both the server and its callers import).
+- A `client/` workspace for the website is not built yet. It follows the owner's other apps: Expo with Expo Router, whose web export the server serves. There is no iPhone app.
+- Feature folders: each owns its routes, queries and tests.
+- All I/O behind interfaces: the database, the clock, and later mail, Google and Stripe. Business logic never touches them directly.
+
+## Money
+
+- The balance of a jar is never stored on its own: it is what the entries add up to. An entry is added and never changed or deleted.
+- Every write that moves AI credits happens inside one `database.transaction`, which is synchronous and cannot be interleaved with another.
+- Amounts are whole AI credits in integer columns. Nothing is a fraction or a float.
+- Every request that moves AI credits carries an id from its sender, and the same id twice is one movement.
+
+## Checks
+
+- A 400-line cap and banned placeholder names are lint errors. `GLOSSARY.md` holds one word per concept, from schema to screen.
+- Tests are written before the implementation, one slice per change. A new dependency needs the owner's approval, with the exception and its conditions in `CLAUDE.md`, "Prohibited".
+- CI: tests, types, lint, dependency-cruiser boundaries, gitleaks (also before each commit), CodeQL and dependency review. Every action is pinned by SHA.
+- `CLAUDE.md` names the parts that need a second review.
+
+## Risk register
+
+- A private repository, `kindyj/topupjar-private`, checked out at `../topupjar-private`, holds `risk-register.md`.
+- Every risk found while building becomes a row there, never a public issue. Ordinary bugs and features go on the board.
+
+## Hosting
+
+- The plan is one Azure web app behind Cloudflare, like the owner's other apps. `docs/hosting.md` says what is in place, which today is nothing.
+- The database is SQLite on the host's disk, with a daily backup switched on before the first real purchase.
+
+## License
+
+AGPL-3.0.

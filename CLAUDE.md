@@ -1,0 +1,78 @@
+# Top Up Jar
+
+A jar of AI credits that a person buys once and spends in any of the owner's apps, for the website topupjar.com. It holds money that people paid. The repository is public: nothing secret or personal goes in a file, a commit message, a branch name or an issue.
+
+What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository is built in `docs/decisions/0001-architecture.md`. Read both before designing anything. A new decision gets its own numbered file beside them. Read `GOTCHAS.md` before acting: it lists traps already hit here.
+
+**What is built today:** the server's skeleton only (settings, the migration runner, the health route, the lint and import rules, CI). No accounts, no entries, no purchases, no website. The board holds the rest.
+
+## Stack
+
+- One npm workspace repo, TypeScript `strict` everywhere, Node 22.
+- `server/`: Express on Node's built-in SQLite (`node:sqlite`). It serves the API, and later the website.
+- `shared/`: zod schemas and the types inferred from them. The server and every caller import from here; neither declares an API shape of its own.
+- `client/` is not built yet. It will be Expo with Expo Router, whose web export is the website, as in the owner's other apps. Dark by default, with light as a choice in settings.
+
+## Conventions
+
+- **Organised by feature.** A feature folder owns its routes, queries and tests. No `controllers/`, `services/`, `models/` or `utils/` folders. One feature uses another only through its `index.ts`.
+- **Files stay short:** aim for 200 lines, never past 400.
+- **All I/O sits behind an interface** in `server/src/ports/`: the database, the clock, and each outside service. Business logic takes these as arguments and never calls `fetch`, `Date.now()` or SQLite directly.
+- **One word per concept,** the same in the schema, the API and the screens. The words are in `GLOSSARY.md`: a jar, an entry, a hold, to charge, to give back.
+- **A number carries its unit in its name:** `amount_credits`, `expires_at_ms`, `price_cents`.
+- **A boolean is an unnegated predicate:** `is_transferable`, `has_ended`.
+- **A balance is never stored.** It is what a jar's entries add up to, less its open holds. An entry is added and never updated or deleted.
+- **AI credits move only inside `database.transaction`,** which is synchronous and never waits. Read the balance, check it and write the entry in the same one.
+- **Check a row again after an `await`.** What was read before it may have changed, so the write that follows re-reads it inside the transaction.
+- **Every request that moves AI credits carries an id from its sender,** and the same id twice does it once.
+- **Amounts are whole AI credits in `INTEGER` columns.** No fractions, no floats, no arithmetic on dollars.
+- **Every query on a jar's entries filters by the signed-in person or by the connection that asked.** One person never reads or changes another's jar, and one app never reads another app's holds.
+- **A secret is stored only as its hash:** session tokens, connection tokens, an app's secret.
+- **The schema changes only by adding to the end of `MIGRATIONS`** in `server/src/migrations.ts`. A migration that has reached the live site is never edited: the server counts the ones a database has had.
+- **Tests come before the implementation,** and a change is one feature slice.
+
+## Prohibited
+
+- `any`, `@ts-ignore`, `eslint-disable`, or a skipped or weakened test.
+- Placeholder names outside a short local scope: `data`, `info`, `temp`, `result`, `utils`, `manager`, `process`, `handle`.
+- A function named like a read (`get*`, `find*`, `calc*`) that writes or sends.
+- Analytics, trackers or any third-party SDK that sees a person's jar.
+- Real names, email addresses, card numbers or payment ids in tests, seeds, screenshots or prompts. Synthetic data only.
+- A live Stripe key anywhere but the host's settings. Tests use a stand-in for Stripe, never the network.
+- A new dependency without the owner's approval, except that a worker may add a package the issue cannot be done without. The pull request then needs two independent reviews, and its body gives the package name, maintainer, last publish date and known vulnerabilities. Before proposing or adding one, check those on the npm registry.
+- A `TODO`, `FIXME` or "for now" comment. File an issue instead.
+- A GitHub Action or Docker image referenced by a tag. Pin the full commit SHA or digest.
+- A promise in the terms or the privacy policy that no law or platform rule requires.
+
+## Commands
+
+Run from the repository root.
+
+- `npm test` runs the tests in `tooling/` that prove the lint and import rules fire, then every workspace's tests.
+- `npm run typecheck` runs `tsc --noEmit` in every workspace.
+- `npm run lint` runs eslint, the formatter check and the import-boundary check.
+- `npm run format` rewrites files the way the formatter check wants them.
+- `npm start` runs the server on port 3000 and reads `.env` if present. `.env.example` lists every setting.
+
+All three checks must be clean before a change is done.
+
+## Where the owner must write or approve
+
+Money, sign-in, anything that reads or deletes personal data, and hosting or DNS are no-go zones for unreviewed AI work. A pull request that touches entries, holds, purchases, transfers, refunds, sign-in, connections, account deletion, `azure/` or `scripts/deploy*` gets a second independent review and says so in its body.
+
+Taking real payments is the owner's decision alone. Nothing switches Stripe from test mode to live, and no agent sets a live key.
+
+## Risks stay in a private register, out of this repository
+
+Everything attached to this repository is public: issues, pull request titles and bodies, review comments, commit messages, branch names, docs, code comments and test names.
+
+- **The test for what is sensitive:** could a stranger use the description to abuse the site, cost the owner money or reach someone else's jar? If yes, it is a risk and stays private. If no, it is an ordinary bug or feature and goes on the board. When unsure, treat it as a risk.
+- **Risks and edge-case risks live in `risk-register.md`** in the private repository `kindyj/topupjar-private`, checked out beside this one at `../topupjar-private`. Read it before reviewing a pull request or filing anything about security, fraud or abuse. A risk listed there is not a finding unless the change makes it worse.
+- **A newly found risk becomes a register row, not an issue,** as it arises. It becomes a board issue only when the owner says it is to be worked on, and that issue, branch and pull request have neutral names and say what to build, not how the gap is used.
+- **Never describe a weakness publicly until its fix is deployed.**
+- **A reviewer returns security findings to the session that launched it,** which records them in the register. The public comment carries the verdict and only what is safe to publish.
+- **If the register is not on the machine, stop and say so.**
+
+## Hosting and deploys
+
+Nothing is hosted yet. `docs/hosting.md` says what is planned and what is in place. Creating or changing anything in Azure, DNS, Stripe, Google Cloud or Resend needs the owner's say-so in that conversation, and so does every deploy.

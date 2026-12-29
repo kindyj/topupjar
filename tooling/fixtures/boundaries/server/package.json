@@ -1,0 +1,9 @@
+{
+  "name": "@fixture/server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "express": "*",
+    "zod": "*"
+  }
+}

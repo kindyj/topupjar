@@ -1,0 +1,32 @@
+{
+  "name": "topupjar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A jar of AI credits that a person buys once and spends in several apps.",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22.13 <23"
+  },
+  "workspaces": [
+    "server",
+    "shared"
+  ],
+  "scripts": {
+    "prepare": "node tooling/install-hooks.js",
+    "test": "node --test \"tooling/*.test.js\" && npm test --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint --max-warnings 0 . && prettier --check . && depcruise server shared",
+    "format": "prettier --write .",
+    "start": "tsx --env-file-if-exists=.env server/src/index.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}
