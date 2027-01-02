@@ -2,7 +2,7 @@
 
 A jar of AI credits. A person buys AI credits once and spends them in any app connected to their jar, instead of paying a subscription in each one.
 
-It serves the owner's apps: [Fork This Recipe](https://github.com/kindyj/forkthisrecipe) first, then [Snap and Log](https://github.com/kindyj/snapandlog) and [PlannedPlates](https://github.com/kindyj/plannedplates).
+It serves the owner's apps: [Snap and Log](https://github.com/kindyj/snapandlog) first, then [Fork This Recipe](https://github.com/kindyj/forkthisrecipe) and [PlannedPlates](https://github.com/kindyj/plannedplates).
 
 ## Status
 
@@ -14,7 +14,7 @@ Not live. The server's skeleton is built: settings, the migration runner, a heal
 - An app connects to a jar with the person's approval, and from then on can read the balance, hold AI credits for one use of AI, and charge or give back that hold.
 - Each app keeps its own free allowance and spends that first.
 
-The decisions are in [`docs/decisions/0002-the-jar.md`](docs/decisions/0002-the-jar.md).
+The decisions are in [`docs/decisions/0002-the-jar.md`](docs/decisions/0002-the-jar.md). A later decision that changes one has its own numbered file beside it.
 
 ## Running it
 
