@@ -1,0 +1,11 @@
+version: 2
+updates:
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    groups:
+      # CodeQL's analyze step fails unless init ran at the same version, so both move in one pull request.
+      codeql:
+        patterns:
+          - 'github/codeql-action*'
