@@ -49,19 +49,19 @@ The code has no `INSERT OR IGNORE`, `datetime('now')`, `AUTOINCREMENT`, `json_ex
 
 ## What relies on one writer, or on not waiting
 
-| Place                                                                                     | What it becomes                                                                                                                               |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `transaction` in `sqlite-database.ts`: nothing else runs, because `work` cannot wait      | The layer's: one client, the lock first, and a call on the database itself from inside is refused.                                            |
-| `migrate`: reads the version and runs one migration, in one transaction                   | All of them in one transaction. Of two servers that start together, the second finds nothing to do.                                           |
-| `index.ts`: migrates before it listens                                                    | The same, with `await`.                                                                                                                       |
-| `health/routes.ts`: what it throws reaches the error handler                              | An async handler, with no wrapper: Express 5 passes on a rejected promise ([error handling](https://expressjs.com/en/guide/error-handling/)). |
-| `backups/`: the server answers nothing while the snapshot is written                      | Goes with the backup.                                                                                                                         |
-| `CLAUDE.md`, on `database.transaction`: "which is synchronous and never waits"            | Slice 1: "which takes the app's lock first and waits for nothing but the database". Its work uses only the transaction it is given.           |
-| `CLAUDE.md`: "Check a row again after an `await`"                                         | Stays. Slice 1 adds that every read outside the transaction is such an `await`.                                                               |
-| `0001`, "Money": "which is synchronous and cannot be interleaved with another"            | Slice 1: "which takes the app's lock first, so it cannot be interleaved with another".                                                        |
-| `CLAUDE.md`, on `MIGRATIONS`: "the server counts the ones a database has had"             | Slice 2: "the database keeps a fingerprint of each one it has had". Until slice 6 it adds that an entry goes in both lists.                   |
-| `GOTCHAS.md`: `database.run` runs only the first statement                                | Slice 2: PostgreSQL refuses two. New beside it: a failed statement ends its transaction, so never catch one inside and go on.                 |
-| `GOTCHAS.md`: spread a row first; a migration rebuilds the table; send a file as a stream | Go in slice 6.                                                                                                                                |
+| Place                                                                                    | What it becomes                                                                                                                               |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transaction` in `sqlite-database.ts`: nothing else runs, because `work` cannot wait     | The layer's: one client, the lock first, and a call on the database itself from inside is refused.                                            |
+| `migrate`: reads the version and runs one migration, in one transaction                  | All of them in one transaction. Of two servers that start together, the second finds nothing to do.                                           |
+| `index.ts`: migrates before it listens                                                   | The same, with `await`.                                                                                                                       |
+| `health/routes.ts`: what it throws reaches the error handler                             | An async handler, with no wrapper: Express 5 passes on a rejected promise ([error handling](https://expressjs.com/en/guide/error-handling/)). |
+| `backups/`: the server answers nothing while the snapshot is written                     | Goes with the backup.                                                                                                                         |
+| `CLAUDE.md`, on `database.transaction`: "which is synchronous and never waits"           | Slice 1: "which takes the app's lock first and waits for nothing but the database". Its work uses only the transaction it is given.           |
+| `CLAUDE.md`: "Check a row again after an `await`"                                        | Stays. Slice 1 adds that every read outside the transaction is such an `await`.                                                               |
+| `0001`, "Money": "which is synchronous and cannot be interleaved with another"           | Slice 1: "which takes the app's lock first, so it cannot be interleaved with another".                                                        |
+| `CLAUDE.md`, on `MIGRATIONS`: "the server counts the ones a database has had"            | Slice 2: "the database keeps a fingerprint of each one it has had". Until slice 6 it adds that an entry goes in both lists.                   |
+| `GOTCHAS.md`: `database.run` runs only the first statement                               | Slice 2: PostgreSQL refuses two. New beside it: a failed statement ends its transaction, so never catch one inside and go on.                 |
+| `GOTCHAS.md`: spread a row first; SQLite's `transaction`; rebuild a table; stream a file | Go in slice 6.                                                                                                                                |
 
 ## The slices
 
@@ -83,7 +83,7 @@ Every pull request says "Part of #43" and gets two independent reviews, by the d
 
 - `ports/index.ts` exports the layer's types and `PostgresError`, and `Ports.database` is the layer's `Database`.
 - The synchronous interface moves from `ports/database.ts` into `ports/sqlite-database.ts` as `SqliteDatabase`. `index.ts` opens it, and besides that only `migrations.ts`, `check-references.ts` and `ports/file-snapshots.ts` use it.
-- New `ports/sqlite-reads.ts` gives a `SqliteDatabase` as a `Database`: `get` and `all` answer by promise; `run`, `exec` and `transaction` reject, saying that the server writes only on PostgreSQL.
+- New `ports/sqlite-reads.ts` gives a `SqliteDatabase` as a `Database`: `get` and `all` answer by promise; `run`, `exec` and `transaction` reject, saying that the server writes only on PostgreSQL. `get` and `all` reject a statement that would write, `RETURNING` included, and any statement that is given a value: SQLite does not take `$1` by its place. So a feature's read that needs a value fails on SQLite.
 - `index.ts` and `testing/test-server.ts` use it, and `health/routes.ts` waits for its statement.
 - Docs: the lines marked slice 1 above, and a new decision record with the next free number. It holds the owner's decisions in #43 and says that it replaces "A move from SQLite to Postgres" in `0002`, "Later". `0002` itself is not edited.
 
@@ -162,7 +162,7 @@ Every pull request says "Part of #43" and gets two independent reviews, by the d
 - **No feature that adds a table is built on SQLite first.** This is about #1, #3 and #4, and what builds on them: #2 and #5 to #15. **They can start and merge after slice 2,** written and tested for PostgreSQL only. Until slice 6 each new table is also written in the SQLite list, as slice 2 says. On SQLite such a feature cannot write, so none is deployed before slice 5.
 - **Two requests at once are tested on a real PostgreSQL.** #3 and #6 ask for such tests, and #7 and #9 need them. PGlite has one connection, so there they pass whether or not the code is right. Each is a `*.race.ts` with `createRealDatabase`.
 - **#3: a trigger refuses a change to an entry** ([triggers](https://www.postgresql.org/docs/17/sql-createtrigger.html)). A `REVOKE` in a migration would not last, since `migrate` grants the app's login its rights on rows again at each start.
-- **#30 can be closed with slice 1.** No feature is handed the synchronous `transaction` any more, and the layer's is made for async work: it refuses a call on the database from inside, and a transaction used after its end.
+- **#30 closes with slice 1.** No feature is handed the synchronous `transaction` any more, and that one now refuses an `async` function before any of it runs. The layer's is made for async work: it refuses a call on the database from inside, and a transaction used after its end.
 - **#31 is still needed,** since the layer exports `startDatabase` and `migrate` as well. Build it after slice 1 and before #1, as one rule with no list to keep: a feature folder imports from `ports/` only `ports/index.ts`, its tests aside.
 - **#34, point 1, and #42 have no purpose after slice 6.** #23 is this same work and closes with #43.
 
