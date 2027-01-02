@@ -48,8 +48,8 @@ In `0002-the-jar.md`: adds to "An app is added by the owner by hand" and "Each a
 
 "Add them anyway."
 
-What it means: the AI credits are added. The jar can sit over 10,000, and cannot buy again until it is under.
+What it means: the AI credits are added; the jar can sit over 10,000 by at most one pack for each checkout that was open, and cannot buy again until it is under.
 
 The condition recorded with it: "He was told that whether the ceiling is a legal limit was not checked in the session; if the research in the private repository says it is one, this point comes back to him."
 
-In `0002-the-jar.md`: changes "A purchase or transfer that would pass that is refused" for a purchase whose payment has already arrived.
+In `0002-the-jar.md`: changes "A jar holds at most 10,000 AI credits ($100)" and "A purchase or transfer that would pass that is refused", for a purchase whose payment has already arrived.
