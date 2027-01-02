@@ -263,4 +263,7 @@ The place for the backups was made before the first deploy, which is another ord
 
 - **A restore was tried** on 2026-12-29 with that first backup, following [Restoring a backup](#restoring-a-backup): downloaded, `integrity_check` printed `ok`, the app stopped, the old file renamed through that service's command route (a plain `mv`, there being no journal), the backup uploaded, the app started. The file on the host had the same SHA-256 as the backup, and `/api/health` answered `ok` with the same build. The database has no tables yet, so this proves that a file can be put in place and the server starts from it, and nothing about entries. `before-restore.db` and the downloaded copy were deleted.
 
-Not done yet: a restore with entries to compare, before the first real purchase.
+Not done yet:
+
+- **A restore with entries to compare,** before the first real purchase.
+- **The host's move from Node 22 to Node 26.** It is a step of its own and needs the owner's approval. The code is ready for it: CI runs every check on Node 26. While the host runs Node 22, CI also runs the tests and starts the server from the zip on Node 22. When the host has moved, change what this page says it runs and the runtime under [Creating it](#creating-it), and take Node 22 out of `engines` in `package.json`, `README.md`, `CLAUDE.md` and CI.

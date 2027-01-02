@@ -18,7 +18,7 @@ The decisions are in [`docs/decisions/0002-the-jar.md`](docs/decisions/0002-the-
 
 ## Running it
 
-Needs Node 22.13 or later in the 22 line.
+Needs Node 26. Node 22.13 or later in the 22 line works too, for as long as the host runs it.
 
 ```
 npm install

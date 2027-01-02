@@ -8,7 +8,7 @@ What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository
 
 ## Stack
 
-- One npm workspace repo, TypeScript `strict` everywhere, Node 22.
+- One npm workspace repo, TypeScript `strict` everywhere, Node 26. The host still runs Node 22, so the code has to run on both until `docs/hosting.md` says the host has moved.
 - `server/`: Express on Node's built-in SQLite (`node:sqlite`). It serves the API, and later the website.
 - `shared/`: zod schemas and the types inferred from them. The server and every caller import from here; neither declares an API shape of its own.
 - `client/` is not built yet. It will be Expo with Expo Router, whose web export is the website, as in the owner's other apps. Dark by default, with light as a choice in settings.
