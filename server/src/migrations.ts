@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { checkReferences } from './check-references.ts';
-import type { Database } from './ports/index.ts';
+import type { SqliteDatabase } from './ports/sqlite-database.ts';
 
 /** Add to the end. A migration that has reached the live site is never edited or moved. */
 export const MIGRATIONS: readonly string[] = [];
@@ -12,7 +12,10 @@ const versionRowSchema = z.object({ user_version: z.int() });
  * Brings the database to the newest schema. Its `user_version` counts the migrations it has had, and
  * is read inside the transaction, so that of two processes starting together only one migrates.
  */
-export function migrate(database: Database, migrations: readonly string[] = MIGRATIONS): void {
+export function migrate(
+  database: SqliteDatabase,
+  migrations: readonly string[] = MIGRATIONS,
+): void {
   // With foreign keys on, dropping a table to rebuild it would delete every row that cascades from
   // it. They cannot be turned off inside a transaction. https://sqlite.org/lang_altertable.html
   database.exec('PRAGMA foreign_keys = OFF');

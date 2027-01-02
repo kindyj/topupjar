@@ -10,8 +10,8 @@ interface HealthOptions extends Pick<Ports, 'database' | 'clock'> {
 export function healthRoutes({ database, clock, build_id }: HealthOptions): Router {
   const router = Router();
 
-  router.get('/health', (_request, response) => {
-    database.get('SELECT 1');
+  router.get('/health', async (_request, response) => {
+    await database.get('SELECT 1');
     const reply: HealthReply = { status: 'ok', checked_at: clock.now().toISOString(), build_id };
     response.json(reply);
   });
