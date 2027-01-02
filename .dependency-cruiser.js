@@ -26,7 +26,7 @@ export default {
         pathNot: [
           '^server/src/(ports|testing)/',
           '[.](test|race)[.]ts$',
-          '^server/src/(index|check-references|migrations[^/]*)[.]ts$',
+          '^server/src/(index|check-references|migrations|sqlite-migrations)[.]ts$',
         ],
       },
       to: { path: '^server/src/ports/', pathNot: '^server/src/ports/index[.]ts$' },
