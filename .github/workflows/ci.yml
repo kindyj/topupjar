@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm ci
       - run: npm test
@@ -33,6 +33,16 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/package"
           bash scripts/deploy-package.sh "$GITHUB_SHA" "$RUNNER_TEMP/package"
+      # The host runs Node 22 until its runtime is changed. The steps below go when it runs 26.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Test on the Node the host runs
+        run: npm test
+      - name: Package the server and start it from the zip on the Node the host runs
+        run: |
+          mkdir "$RUNNER_TEMP/package-22"
+          bash scripts/deploy-package.sh "$GITHUB_SHA" "$RUNNER_TEMP/package-22"
 
   gitleaks:
     runs-on: ubuntu-latest

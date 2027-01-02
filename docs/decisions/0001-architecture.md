@@ -4,7 +4,7 @@ The base of this repository was carried over from Fork This Recipe, an earlier p
 
 ## Shape
 
-- One npm workspace repo, TypeScript strict everywhere: `server/` (Node 22, Express and built-in SQLite) and `shared/` (zod schemas and the types both the server and its callers import).
+- One npm workspace repo, TypeScript strict everywhere: `server/` (Node 26, Express and built-in SQLite) and `shared/` (zod schemas and the types both the server and its callers import).
 - A `client/` workspace for the website is not built yet. It follows the owner's other apps: Expo with Expo Router, whose web export the server serves. There is no iPhone app.
 - Feature folders: each owns its routes, queries and tests.
 - All I/O behind interfaces: the database, the clock, and later mail, Google and Stripe. Business logic never touches them directly.
