@@ -36,3 +36,7 @@ npm run lint
 ## License
 
 [AGPL-3.0](LICENSE).
+
+## Contributions and issues
+
+Pull requests from outside are not taken. To report a bug, open an [issue](https://github.com/kindyj/topupjar/issues). Please do not describe a security problem in a public issue.
