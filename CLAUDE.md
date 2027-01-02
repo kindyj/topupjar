@@ -11,7 +11,10 @@ What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository
 - One npm workspace repo, TypeScript `strict` everywhere, Node 26. The host still runs Node 22, so the code has to run on both until `docs/hosting.md` says the host has moved.
 - `server/`: Express on Node's built-in SQLite (`node:sqlite`). It serves the API, and later the website.
 - `shared/`: zod schemas and the types inferred from them. The server and every caller import from here; neither declares an API shape of its own.
-- `client/` is not built yet. It will be Expo with Expo Router, whose web export is the website, as in the owner's other apps. Dark by default, with light as a choice in settings.
+- `client/` is not built yet. It will be Expo with Expo Router, whose web export is the website, as in the owner's other apps. Dark by default, with light as a choice in settings. The folder holds only the standard's `tsconfig.json`.
+- The repository follows the app standard, at the version in `standard.json`. The files listed there are standard-owned and never edited here: `node tooling/check-standard.js`, a part of `npm run lint`, fails when one differs. To change one, file an issue on app-standards.
+- `eslint.app.json` is this app's part of the lint rules: which file may use which kind of I/O, and which packages are banned elsewhere. `eslint.config.js`, which reads it, is standard-owned.
+- `server/src/ports/postgres/` is the standard's PostgreSQL port. Nothing in the running server uses it yet.
 
 ## Conventions
 
@@ -48,9 +51,10 @@ What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository
 
 Run from the repository root.
 
-- `npm test` runs the tests in `tooling/` that prove the lint and import rules fire, then every workspace's tests.
+- `npm test` runs the tests in `tooling/` that prove the lint and import rules fire, then every workspace's tests. The tests of `server/src/ports/postgres/` use the PostgreSQL that `TEST_DATABASE_URL` names, or PGlite inside the test's own process when it is not set. In CI it must be set.
+- `npm run test:race` runs the `*.race.ts` tests, which need `TEST_DATABASE_URL` to name a real PostgreSQL. CI runs them.
 - `npm run typecheck` runs `tsc --noEmit` in every workspace.
-- `npm run lint` runs eslint, the formatter check and the import-boundary check.
+- `npm run lint` runs the check of the standard-owned files, eslint, the formatter check and the import-boundary check.
 - `npm run format` rewrites files the way the formatter check wants them.
 - `npm start` runs the server on port 3000 and reads `.env` if present. `.env.example` lists every setting.
 

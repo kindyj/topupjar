@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
+
+import express from 'express';
 
 import { azureBackupStore } from './azure-backup-store.ts';
 import { fileSnapshots } from './file-snapshots.ts';
@@ -21,11 +22,12 @@ interface Upload {
 /** A store on this machine, reached with the real `fetch`, which keeps the uploads that finished. */
 async function startStore(t: TestContext) {
   const uploads: Upload[] = [];
-  const server = createServer(async (request, response) => {
-    if (request.method === 'HEAD') {
-      response.writeHead(404, { 'x-ms-error-code': 'BlobNotFound' }).end();
-      return;
-    }
+  const app = express();
+  // Express answers HEAD with it too.
+  app.get('/backups/:name', (_request, response) => {
+    response.status(404).set('x-ms-error-code', 'BlobNotFound').end();
+  });
+  app.put('/backups/:name', async (request, response) => {
     const chunks: Buffer[] = [];
     try {
       for await (const chunk of request) chunks.push(chunk);
@@ -33,13 +35,13 @@ async function startStore(t: TestContext) {
       return; // The sender broke off.
     }
     uploads.push({
-      content_length: request.headers['content-length'],
-      transfer_encoding: request.headers['transfer-encoding'],
+      content_length: request.get('content-length'),
+      transfer_encoding: request.get('transfer-encoding'),
       bytes: Buffer.concat(chunks),
     });
-    response.writeHead(201).end();
+    response.status(201).end();
   });
-  server.listen(0, '127.0.0.1');
+  const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => {
     server.closeAllConnections();
