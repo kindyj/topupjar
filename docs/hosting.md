@@ -46,9 +46,9 @@ Configuration lives in the app's settings on Azure, not in the repository. `serv
 | `DATABASE_PATH`                  | `/home/data/topupjar.db`  | The database file.                                                                                                                  |
 | `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false`                   | The zip is already built.                                                                                                           |
 | `PUBLIC_URL`                     | `https://topupjar.com`    | Where people open the site.                                                                                                         |
-| `VISITOR_HEADER`                 | set, to one header's name | The header in which Cloudflare names the visitor's address. The script checks only that it is set.                                  |
+| `VISITOR_HEADER`                 | set, to one header's name | The header in which Cloudflare names the visitor's address. The script checks that it is set and has no space in it.                |
 
-`scripts/deploy.sh` also refuses while this one is not there, unless it is given `--before-backups`. It checks the name only:
+`scripts/deploy.sh` also refuses while this one's value does not start with `https://`, unless it is given `--before-backups`:
 
 | Setting                | What it is                                                                                                                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
