@@ -2,7 +2,6 @@ import { join, resolve } from 'node:path';
 
 import { createApp } from './app.ts';
 import { startBackups } from './backups/daily-backup.ts';
-import { migrate } from './migrations.ts';
 import { azureBackupStore } from './ports/azure-backup-store.ts';
 import { readBuildId } from './ports/file-build-id.ts';
 import { fileLastBackup } from './ports/file-last-backup.ts';
@@ -12,6 +11,7 @@ import { openSqliteDatabase } from './ports/sqlite-database.ts';
 import { sqliteReads } from './ports/sqlite-reads.ts';
 import { systemClock } from './ports/system-clock.ts';
 import { parseSettings } from './settings.ts';
+import { migrate } from './sqlite-migrations.ts';
 
 const repository_root = join(import.meta.dirname, '..', '..');
 const settings = parseSettings(process.env);

@@ -4,11 +4,10 @@ import type { AddressInfo } from 'node:net';
 import type { Express } from 'express';
 
 import { createApp } from '../app.ts';
-import { migrate } from '../migrations.ts';
+import { MIGRATIONS } from '../migrations.ts';
 import { movableClock } from '../ports/fixed-clock.ts';
 import type { Ports } from '../ports/index.ts';
-import { openSqliteDatabase } from '../ports/sqlite-database.ts';
-import { sqliteReads } from '../ports/sqlite-reads.ts';
+import { openTestDatabase } from './test-database.ts';
 
 export const TEST_NOW = '2026-01-02T03:04:05.000Z';
 export const TEST_PUBLIC_URL = 'https://jar.example.test';
@@ -27,14 +26,15 @@ interface TestSettings {
 
 export type TestServer = Awaited<ReturnType<typeof startTestServer>>;
 
-/** The whole app on a free port of this machine, with an in-memory database and a clock a test moves. */
+/**
+ * The whole app on a free port of this machine, with an empty PostgreSQL database of its own and a
+ * clock a test moves.
+ */
 export async function startTestServer(
   ports: Partial<Ports> = {},
   { port: first_port = 0, ...settings }: TestSettings = {},
 ) {
-  const sqlite = openSqliteDatabase(':memory:');
-  migrate(sqlite);
-  const database = sqliteReads(sqlite);
+  const database = await openTestDatabase({ migrations: MIGRATIONS });
   const clock = movableClock(TEST_NOW);
   const logged_errors: unknown[] = [];
   const app = createApp({

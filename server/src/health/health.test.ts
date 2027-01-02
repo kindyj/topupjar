@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { healthReplySchema } from '@topupjar/shared';
 
-import { openSqliteDatabase } from '../ports/sqlite-database.ts';
-import { sqliteReads } from '../ports/sqlite-reads.ts';
+import { MIGRATIONS } from '../migrations.ts';
+import { openTestDatabase } from '../testing/test-database.ts';
 import { startTestServer, TEST_NOW } from '../testing/test-server.ts';
 
 test('answers ok with the time from the clock', async (t) => {
@@ -30,7 +30,7 @@ test('names the build that is running', async (t) => {
 });
 
 test('fails when the database does not answer', async (t) => {
-  const closed_database = sqliteReads(openSqliteDatabase(':memory:'));
+  const closed_database = await openTestDatabase({ migrations: MIGRATIONS });
   await closed_database.close();
   const server = await startTestServer({ database: closed_database });
   t.after(server.stop);
@@ -40,5 +40,5 @@ test('fails when the database does not answer', async (t) => {
   assert.equal(response.status, 500);
   assert.deepEqual(await response.json(), { error: 'Something went wrong. Try again.' });
   assert.equal(server.logged_errors.length, 1);
-  assert.match(String(server.logged_errors[0]), /database is not open/);
+  assert.match(String(server.logged_errors[0]), /Cannot use a pool after calling end/);
 });

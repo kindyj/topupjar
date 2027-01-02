@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { errorReplySchema } from '@topupjar/shared';
 
-import { openSqliteDatabase } from './ports/sqlite-database.ts';
-import { sqliteReads } from './ports/sqlite-reads.ts';
+import { MIGRATIONS } from './migrations.ts';
+import { openTestDatabase } from './testing/test-database.ts';
 import { startTestServer } from './testing/test-server.ts';
 
 test('every answer tells the browser to be strict', async (t) => {
@@ -41,7 +41,7 @@ test('an unknown path below /api answers 404 as JSON', async (t) => {
 });
 
 test('says no-store when a route throws', async (t) => {
-  const closed_database = sqliteReads(openSqliteDatabase(':memory:'));
+  const closed_database = await openTestDatabase({ migrations: MIGRATIONS });
   await closed_database.close();
   const server = await startTestServer({ database: closed_database });
   t.after(server.stop);

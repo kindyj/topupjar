@@ -31,7 +31,7 @@ The decisions are in `docs/decisions/`. Read the folder before designing anythin
 - **Amounts are whole AI credits in `INTEGER` columns.** No fractions, no floats, no arithmetic on dollars.
 - **Every query on entries or holds names the jar it is for, and that jar comes from the signed-in person or from the connection that asked, never from what the request says.** One person never reads or changes another's jar. An app reads its jar's balance, which counts every app's entries and holds, but it sees and settles only the holds it made. Three things reach a jar another way: the owner's admin routes, a transfer (which adds to the receiver's jar), and a call from the payment provider (which finds the jar by the checkout the server started).
 - **A secret is stored only as its hash:** session tokens, connection tokens, an app's secret.
-- **The schema changes only by adding to the end of `MIGRATIONS`** in `server/src/migrations.ts`. A migration that has reached the live site is never edited: the server counts the ones a database has had.
+- **The schema changes only by adding to the end of `MIGRATIONS`** in `server/src/migrations.ts`. A migration that has reached the live site is never edited: the database keeps a fingerprint of each one it has had. Until SQLite is removed a new table also goes at the end of the list in `server/src/sqlite-migrations.ts`, in the same pull request: `GOTCHAS.md` says how, and `schemas-match.test.ts` fails when the two differ.
 - **Tests come before the implementation,** and a change is one feature slice.
 
 ## Prohibited
@@ -51,7 +51,7 @@ The decisions are in `docs/decisions/`. Read the folder before designing anythin
 
 Run from the repository root.
 
-- `npm test` runs the tests in `tooling/` that prove the lint and import rules fire, then every workspace's tests. The tests of `server/src/ports/postgres/` use the PostgreSQL that `TEST_DATABASE_URL` names, or PGlite inside the test's own process when it is not set. In CI it must be set.
+- `npm test` runs the tests in `tooling/` that prove the lint and import rules fire, then every workspace's tests. The server's tests, but for those of SQLite itself, use the PostgreSQL that `TEST_DATABASE_URL` names, or PGlite inside the test's own process when it is not set. In CI it must be set.
 - `npm run test:race` runs the `*.race.ts` tests, which need `TEST_DATABASE_URL` to name a real PostgreSQL. CI runs them.
 - `npm run typecheck` runs `tsc --noEmit` in every workspace.
 - `npm run lint` runs the check of the standard-owned files, eslint, the formatter check and the import-boundary check.
