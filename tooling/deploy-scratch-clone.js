@@ -56,6 +56,9 @@ const STAND_INS = {
 echo "$*" >>"$STATE/az-calls"
 case "$*" in
   *"account show"*) echo "\${SUBSCRIPTION-subscription-1}" ;;
+  *"length([?"*)
+    while [ "$1" != --query ]; do shift; done
+    "$NODE" "$SETTINGS_QUERY" "$2" ;;
   *appServicePlanId*) echo /plans/plan-1 ;;
   *"webapp show"*) echo "\${WEB_APP-topupjar.azurewebsites.net true}" ;;
   *"monitor metrics"*) echo "\${MEMORY-50.0}" ;;
@@ -64,8 +67,6 @@ case "$*" in
   *"name=='DATABASE_PATH'"*) echo "\${DATABASE_PATH_SETTING-/home/data/topupjar.db}" ;;
   *"name=='SCM_DO_BUILD_DURING_DEPLOYMENT'"*) echo "\${BUILD_SETTING-false}" ;;
   *"name=='PUBLIC_URL'"*) echo "\${PUBLIC_URL_SETTING-https://topupjar.com}" ;;
-  *"name=='VISITOR_HEADER' && value!=''"*) echo "\${VISITOR_HEADERS-1}" ;;
-  *"name=='BACKUP_CONTAINER_URL'"*) echo "\${BACKUP_SETTINGS-1}" ;;
   *"config show"*) [ -z "\${CONFIG_SHOW_FAILS:-}" ] && echo "\${STARTUP_COMMAND:-}" ;;
   *"webapp deploy"*)
     [ -z "\${UPLOAD_FAILS:-}" ] || exit 1
@@ -153,6 +154,8 @@ export async function scratchClone(t) {
     ...Object.fromEntries(inherited),
     GIT_CONFIG_GLOBAL: git_config,
     STAND_INS: forBash(stand_ins),
+    NODE: forBash(process.execPath),
+    SETTINGS_QUERY: forBash(join(import.meta.dirname, 'deploy-scratch-settings.js')),
     STATE: forBash(state),
     CHECKOUT: forBash(checkout),
     GITHUB: forBash(join(folder, 'origin.git')),
