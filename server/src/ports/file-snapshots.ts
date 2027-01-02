@@ -4,13 +4,13 @@ import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 
-import type { Database } from './database.ts';
 import type { Snapshots } from './snapshots.ts';
+import type { SqliteDatabase } from './sqlite-database.ts';
 
 const NAME_START = 'backup-snapshot-';
 
 interface FileSnapshotOptions {
-  database: Database;
+  database: SqliteDatabase;
   /** Where the file is written. Each server gives its own a name nobody else uses. */
   folder: string;
 }

@@ -5,8 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { migrate, MIGRATIONS } from './migrations.ts';
-import type { Database } from './ports/index.ts';
-import { openSqliteDatabase } from './ports/sqlite-database.ts';
+import { openSqliteDatabase, type SqliteDatabase } from './ports/sqlite-database.ts';
 
 const JARS = `
   CREATE TABLE jars (
@@ -26,7 +25,7 @@ const REBUILD_JARS = `
   ALTER TABLE new_jars RENAME TO jars;`;
 
 /** A row as a plain object: SQLite gives one with no prototype, which equals no object literal. */
-function readRow(database: Database, sql: string) {
+function readRow(database: SqliteDatabase, sql: string) {
   return { ...database.get(sql) };
 }
 
@@ -102,7 +101,7 @@ test('a migration another process has just made is not made again', async (t) =>
     second.close();
     await rm(folder, { recursive: true });
   });
-  const migratedMeanwhile: Database = {
+  const migratedMeanwhile: SqliteDatabase = {
     ...second,
     transaction(work) {
       migrate(first, [JARS, HOLDS]);

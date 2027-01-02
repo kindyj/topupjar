@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { healthReplySchema } from '@topupjar/shared';
 
 import { openSqliteDatabase } from '../ports/sqlite-database.ts';
+import { sqliteReads } from '../ports/sqlite-reads.ts';
 import { startTestServer, TEST_NOW } from '../testing/test-server.ts';
 
 test('answers ok with the time from the clock', async (t) => {
@@ -29,8 +30,8 @@ test('names the build that is running', async (t) => {
 });
 
 test('fails when the database does not answer', async (t) => {
-  const closed_database = openSqliteDatabase(':memory:');
-  closed_database.close();
+  const closed_database = sqliteReads(openSqliteDatabase(':memory:'));
+  await closed_database.close();
   const server = await startTestServer({ database: closed_database });
   t.after(server.stop);
 

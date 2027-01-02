@@ -8,6 +8,7 @@ import { migrate } from '../migrations.ts';
 import { movableClock } from '../ports/fixed-clock.ts';
 import type { Ports } from '../ports/index.ts';
 import { openSqliteDatabase } from '../ports/sqlite-database.ts';
+import { sqliteReads } from '../ports/sqlite-reads.ts';
 
 export const TEST_NOW = '2026-01-02T03:04:05.000Z';
 export const TEST_PUBLIC_URL = 'https://jar.example.test';
@@ -31,8 +32,9 @@ export async function startTestServer(
   ports: Partial<Ports> = {},
   { port: first_port = 0, ...settings }: TestSettings = {},
 ) {
-  const database = openSqliteDatabase(':memory:');
-  migrate(database);
+  const sqlite = openSqliteDatabase(':memory:');
+  migrate(sqlite);
+  const database = sqliteReads(sqlite);
   const clock = movableClock(TEST_NOW);
   const logged_errors: unknown[] = [];
   const app = createApp({
@@ -65,7 +67,7 @@ export async function startTestServer(
     async stop() {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
-      database.close();
+      await database.close();
     },
   };
 }
