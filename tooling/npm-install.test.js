@@ -1,6 +1,7 @@
 // What an install may do: `.npmrc`, the `allowScripts` list in package.json, the installs
-// of CI and of `scripts/`, and the commit hook. The npm that comes with Node 22 reads neither `.npmrc` setting here,
-// so CI's install also says `--ignore-scripts`, which every npm reads.
+// of CI and of `scripts/`, and the commit hook. The list needs
+// the npm of Node 26.3 or later, and the npm that comes with Node 22 reads neither `.npmrc`
+// setting here, so CI's install also says `--ignore-scripts`, which every npm reads.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
