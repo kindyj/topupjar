@@ -21,9 +21,11 @@ The decisions are in [`docs/decisions/0002-the-jar.md`](docs/decisions/0002-the-
 Needs Node 26. Node 22.13 or later in the 22 line works too, for as long as the host runs it.
 
 ```
-npm install
+npm ci
 npm start
 ```
+
+`npm ci` installs what `package-lock.json` names and sets up the commit hook, which needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) on your PATH. No dependency runs an install script, and npm does not add to the lockfile a version published in the last seven days. The install-script list needs the npm of Node 26.3 or later. On an older Node (26.0 to 26.2, and 22, whose npm reads neither setting), run `npm ci --ignore-scripts`, then `npm run prepare` for the commit hook.
 
 The server listens on http://127.0.0.1:3000 and answers `GET /api/health`. `.env.example` lists every setting.
 

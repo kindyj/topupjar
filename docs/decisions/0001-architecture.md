@@ -21,6 +21,7 @@ The base of this repository was carried over from Fork This Recipe, an earlier p
 - A 400-line cap and banned placeholder names are lint errors. `GLOSSARY.md` holds one word per concept, from schema to screen.
 - Tests are written before the implementation, one slice per change. A new dependency needs the owner's approval, with the exception and its conditions in `CLAUDE.md`, "Prohibited".
 - CI: tests (those of the PostgreSQL port on a PostgreSQL 17), types, lint, the check of the standard-owned files, dependency-cruiser boundaries, gitleaks (also before each commit), CodeQL and dependency review. Every action is pinned by SHA, and the PostgreSQL image by digest.
+- `.npmrc` makes npm wait seven days before it adds a new version to the lockfile, and `allowScripts` in `package.json` lets no dependency run an install script. The list needs the npm of Node 26.3 or later, and the npm that comes with Node 22 reads neither setting, so CI and the deploy also pass `--ignore-scripts` to `npm ci`.
 - `CLAUDE.md` names the parts that need a second review.
 
 ## Risk register
