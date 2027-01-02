@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { scratchClone } from './deploy-scratch-clone.js';
+import { appSettings } from './deploy-scratch-settings.js';
 
 /** Runs a deploy that must stop with this message, upload nothing and leave nothing behind. */
 async function assertNothingUploaded(clone, settings, message) {
@@ -11,6 +12,7 @@ async function assertNothingUploaded(clone, settings, message) {
   assert.match(output, message);
   assert.equal(clone.uploaded(), undefined);
   assert.deepEqual(clone.leftovers(), []);
+  return output;
 }
 
 describe('uploads nothing when', { concurrency: true }, () => {
@@ -47,12 +49,6 @@ describe('uploads nothing when', { concurrency: true }, () => {
       /REFUSED: PUBLIC_URL must be https:\/\/topupjar.com\./,
     ],
     ['PUBLIC_URL is missing', { PUBLIC_URL_SETTING: '' }, /REFUSED: PUBLIC_URL must be/],
-    ['VISITOR_HEADER is missing', { VISITOR_HEADERS: '0' }, /REFUSED: VISITOR_HEADER must be set/],
-    [
-      'the backup is not set up',
-      { BACKUP_SETTINGS: '0' },
-      /REFUSED: BACKUP_CONTAINER_URL is not set.*--before-backups/,
-    ],
     ['the startup command cannot be read', { CONFIG_SHOW_FAILS: 'yes' }, /could not read the web/],
     ['a startup command is set', { STARTUP_COMMAND: 'npm start' }, /has a startup command/],
     ['the direct address answers', { DIRECT_BEFORE: '200' }, /REFUSED: .* did not answer 403/],
@@ -89,6 +85,37 @@ describe('uploads nothing when', { concurrency: true }, () => {
     });
   }
 
+  // Each row: what the setting is, and its value. `undefined` is a setting that is not there.
+  for (const [what, value] of [
+    ['missing', undefined],
+    ['empty', ''],
+    ['only spaces', '   '],
+    ['null', null],
+  ]) {
+    for (const [name, message] of [
+      ['VISITOR_HEADER', /REFUSED: VISITOR_HEADER must be set/],
+      ['BACKUP_CONTAINER_URL', /REFUSED: BACKUP_CONTAINER_URL is not set.*--before-backups/],
+    ]) {
+      test(`${name} is ${what}`, async (t) => {
+        const settings = appSettings({ [name]: value });
+        const output = await assertNothingUploaded(await scratchClone(t), settings, message);
+        // The query itself must not fail on the value, which would refuse for the wrong reason.
+        assert.doesNotMatch(output, /Error:/);
+      });
+    }
+  }
+
+  for (const [what, value] of [
+    ['only a tab and a line end', '\t\n'],
+    ['not an https address', 'none'],
+  ]) {
+    test(`BACKUP_CONTAINER_URL is ${what}`, async (t) => {
+      const settings = appSettings({ BACKUP_CONTAINER_URL: value });
+      const message = /REFUSED: BACKUP_CONTAINER_URL is not set/;
+      await assertNothingUploaded(await scratchClone(t), settings, message);
+    });
+  }
+
   for (const args of [
     ['unreviewed'],
     ['--dryrun'],
@@ -102,6 +129,24 @@ describe('uploads nothing when', { concurrency: true }, () => {
       assert.equal(uploaded(), undefined);
     });
   }
+});
+
+describe('the settings that are only counted', { concurrency: true }, () => {
+  test('are never asked for, and their values are never printed', async (t) => {
+    const { deploy, noted } = await scratchClone(t);
+    const settings = appSettings({
+      VISITOR_HEADER: 'Marker-Header',
+      BACKUP_CONTAINER_URL: 'marker-address',
+    });
+    const { output } = await deploy(settings, ['--dry-run']);
+    assert.match(output, /WOULD REFUSE: BACKUP_CONTAINER_URL/);
+    assert.doesNotMatch(output, /marker/i);
+    const calls = noted('az-calls').filter((call) =>
+      /VISITOR_HEADER|BACKUP_CONTAINER_URL/.test(call),
+    );
+    assert.equal(calls.length, 2, calls.join('\n'));
+    for (const call of calls) assert.match(call, /--query length\(\[\?/);
+  });
 });
 
 describe('a dry run', { concurrency: true }, () => {
@@ -126,7 +171,7 @@ describe('a dry run', { concurrency: true }, () => {
   });
 
   test('takes the flag for a time before the backups, before or after its own', async (t) => {
-    const settings = { BACKUP_SETTINGS: '0' };
+    const settings = appSettings({ BACKUP_CONTAINER_URL: undefined });
     for (const args of [
       ['--before-backups', '--dry-run'],
       ['--dry-run', '--before-backups'],

@@ -99,7 +99,8 @@ azure() {
 
 webapp() { azure webapp show -g "$GROUP" -n "$APP" --query "$1"; }
 
-# Counts the settings that match, so a value never leaves Azure's answer.
+# Counts the settings that match, so a value never leaves Azure's answer. A setting that is
+# there may still be null or empty, so a condition says what the value has to be.
 settings_matching() {
   azure webapp config appsettings list -g "$GROUP" -n "$APP" --query "length([?$1])"
 }
@@ -185,13 +186,14 @@ main() {
   [ "$(setting SCM_DO_BUILD_DURING_DEPLOYMENT)" = false ] ||
     refuse "SCM_DO_BUILD_DURING_DEPLOYMENT must be false. The zip is already built."
   [ "$(setting PUBLIC_URL)" = "$SITE" ] || refuse "PUBLIC_URL must be $SITE."
-  [ "$(settings_matching "name=='VISITOR_HEADER' && value!=''")" = 1 ] ||
+  [ "$(settings_matching "name=='VISITOR_HEADER' && value && !contains(value, ' ')")" = 1 ] ||
     refuse "VISITOR_HEADER must be set."
   if $before_backups; then
     echo "Not checked, as --before-backups asks: that the daily backup is set up."
   else
-    [ "$(settings_matching "name=='BACKUP_CONTAINER_URL'")" = 1 ] ||
-      refuse "BACKUP_CONTAINER_URL is not set. While there is no backup yet, add --before-backups."
+    # `|| ''` because starts_with takes text only, not null.
+    [ "$(settings_matching "name=='BACKUP_CONTAINER_URL' && starts_with(value || '', 'https://')")" = 1 ] ||
+      refuse "BACKUP_CONTAINER_URL is not set to an https address. While there is no backup yet, add --before-backups."
   fi
   startup="$(azure webapp config show -g "$GROUP" -n "$APP" --query appCommandLine)" ||
     fail "could not read the web app's startup command."
