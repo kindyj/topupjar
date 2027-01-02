@@ -1,9 +1,9 @@
-// What an install may do: `.npmrc`, the `allowScripts` list in package.json, CI's install
-// and the commit hook. The npm that comes with Node 22 reads neither `.npmrc` setting here,
+// What an install may do: `.npmrc`, the `allowScripts` list in package.json, the installs
+// of CI and of `scripts/`, and the commit hook. The npm that comes with Node 22 reads neither `.npmrc` setting here,
 // so CI's install also says `--ignore-scripts`, which every npm reads.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -11,8 +11,17 @@ const repository_root = join(import.meta.dirname, '..');
 const read = (...path) => readFileSync(join(repository_root, ...path), 'utf8');
 const { allowScripts, scripts } = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
-// The deploy's checks run in a clone, so only a downloaded copy of the source has no .git.
+// The deploy's checks run on files with no .git beside them, as a downloaded copy has none.
 const is_clone = existsSync(join(repository_root, '.git'));
+
+// The `npm ci`, `npm install` and `npm i` commands in every file of a folder, comments aside.
+const installsIn = (...folder) =>
+  readdirSync(join(repository_root, ...folder)).flatMap(
+    (name) =>
+      read(...folder, name)
+        .replace(/^\s*(#|\/\/).*$/gm, '')
+        .match(/\bnpm (ci|i|install)\b[^\n\r)&|;]*/g) ?? [],
+  );
 
 test('npm waits seven days for a new version and stops at an install script nobody ruled on', () => {
   const settings = read('.npmrc')
@@ -32,9 +41,16 @@ test('no package may run an install script, and each one that has one is named',
 });
 
 test('every install in CI is `npm ci` without install scripts', () => {
-  const installs = read('.github', 'workflows', 'ci.yml').match(/\bnpm (ci|i|install)\b.*/g);
+  assert.deepEqual(installsIn('.github', 'workflows'), ['npm ci --ignore-scripts']);
+});
 
-  assert.deepEqual(installs, ['npm ci --ignore-scripts']);
+test('every install in `scripts/` is `npm ci` without install scripts', () => {
+  const installs = installsIn('scripts');
+
+  assert.ok(installs.length > 0);
+  for (const install of installs) {
+    assert.match(install, /^npm ci .*--ignore-scripts\b/);
+  }
 });
 
 // `--ignore-scripts` and `allowScripts` leave this one out of account differently: the first

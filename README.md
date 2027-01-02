@@ -25,7 +25,7 @@ npm ci
 npm start
 ```
 
-`npm ci` installs what `package-lock.json` names and sets up the commit hook, which needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) on your PATH. No dependency runs an install script, and npm does not take a version published in the last seven days. The npm that comes with Node 22 reads neither of those two settings.
+`npm ci` installs what `package-lock.json` names and sets up the commit hook, which needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) on your PATH. No dependency runs an install script, and npm does not add to the lockfile a version published in the last seven days. The npm that comes with Node 22 reads neither of those two settings: there, run `npm ci --ignore-scripts`, then `npm run prepare` for the commit hook.
 
 The server listens on http://127.0.0.1:3000 and answers `GET /api/health`. `.env.example` lists every setting.
 
