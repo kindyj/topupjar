@@ -1,0 +1,55 @@
+// What an install may do: `.npmrc`, the `allowScripts` list in package.json, CI's install
+// and the commit hook. The npm that comes with Node 22 reads neither `.npmrc` setting here,
+// so CI's install also says `--ignore-scripts`, which every npm reads.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+const repository_root = join(import.meta.dirname, '..');
+const read = (...path) => readFileSync(join(repository_root, ...path), 'utf8');
+const { allowScripts, scripts } = JSON.parse(read('package.json'));
+const lock = JSON.parse(read('package-lock.json'));
+// The deploy's checks run in a clone, so only a downloaded copy of the source has no .git.
+const is_clone = existsSync(join(repository_root, '.git'));
+
+test('npm waits seven days for a new version and stops at an install script nobody ruled on', () => {
+  const settings = read('.npmrc')
+    .split(/\r?\n/)
+    .filter((line) => line && !line.startsWith('#'));
+
+  assert.deepEqual(settings, ['min-release-age=7', 'strict-allow-scripts=true']);
+});
+
+test('no package may run an install script, and each one that has one is named', () => {
+  const with_scripts = Object.entries(lock.packages)
+    .filter(([, entry]) => entry.hasInstallScript)
+    .map(([path]) => path.split('node_modules/').at(-1));
+
+  assert.deepEqual(Object.keys(allowScripts).sort(), [...new Set(with_scripts)].sort());
+  assert.ok(Object.values(allowScripts).every((is_allowed) => is_allowed === false));
+});
+
+test('every install in CI is `npm ci` without install scripts', () => {
+  const installs = read('.github', 'workflows', 'ci.yml').match(/\bnpm (ci|i|install)\b.*/g);
+
+  assert.deepEqual(installs, ['npm ci --ignore-scripts']);
+});
+
+// `--ignore-scripts` and `allowScripts` leave this one out of account differently: the first
+// skips it, the second does not cover the repository's own scripts.
+test('installing the repository installs the commit hook', () => {
+  assert.equal(scripts.prepare, 'node tooling/install-hooks.js');
+});
+
+// Git on Linux and macOS skips a hook that is not executable. Windows keeps no such bit on
+// disk, so it is read from what git records.
+test('git records the commit hook as executable', { skip: !is_clone }, () => {
+  const recorded = execFileSync('git', ['ls-files', '--stage', '.githooks/pre-commit'], {
+    cwd: repository_root,
+    encoding: 'utf8',
+  });
+
+  assert.match(recorded, /^100755 /);
+});
