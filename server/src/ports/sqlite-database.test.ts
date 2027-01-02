@@ -45,5 +45,21 @@ test('a transaction that throws keeps nothing, and the next one works', () => {
 test('a transaction refuses work that returns a promise, and keeps nothing', () => {
   const { database, add, count } = databaseWithNumbers();
   assert.throws(() => database.transaction(async () => add(1)), /synchronous/);
+  assert.throws(() => database.transaction(() => Promise.resolve(add(1))), /synchronous/);
   assert.equal(count(), 0);
+});
+
+test('a transaction refuses an async function before any of it runs, what follows a wait included', async () => {
+  const { database, add, count } = databaseWithNumbers();
+  let has_started = false;
+  const work = async () => {
+    has_started = true;
+    await null;
+    add(1);
+  };
+
+  assert.throws(() => database.transaction(work), /synchronous/);
+
+  await new Promise(setImmediate);
+  assert.deepEqual([has_started, count()], [false, 0]);
 });

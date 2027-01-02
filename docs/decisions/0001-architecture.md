@@ -12,7 +12,7 @@ The base of this repository was carried over from Fork This Recipe, an earlier p
 ## Money
 
 - The balance of a jar is never stored on its own: it is what the entries add up to, less the holds still open. An entry is added and never changed or deleted.
-- Every write that moves AI credits happens inside one `database.transaction`, which is synchronous and cannot be interleaved with another.
+- Every write that moves AI credits happens inside one `database.transaction`, which takes the app's lock first, so it cannot be interleaved with another.
 - Amounts are whole AI credits in integer columns. Nothing is a fraction or a float.
 - Every request that moves AI credits carries an id from its sender, and the same id twice is one movement.
 

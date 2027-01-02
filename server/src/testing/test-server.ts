@@ -8,6 +8,7 @@ import { migrate } from '../migrations.ts';
 import { movableClock } from '../ports/fixed-clock.ts';
 import type { Ports } from '../ports/index.ts';
 import { openSqliteDatabase } from '../ports/sqlite-database.ts';
+import { sqliteReads } from '../ports/sqlite-reads.ts';
 
 export const TEST_NOW = '2026-01-02T03:04:05.000Z';
 export const TEST_PUBLIC_URL = 'https://jar.example.test';
@@ -31,8 +32,9 @@ export async function startTestServer(
   ports: Partial<Ports> = {},
   { port: first_port = 0, ...settings }: TestSettings = {},
 ) {
-  const database = openSqliteDatabase(':memory:');
-  migrate(database);
+  const sqlite = openSqliteDatabase(':memory:');
+  migrate(sqlite);
+  const database = sqliteReads(sqlite);
   const clock = movableClock(TEST_NOW);
   const logged_errors: unknown[] = [];
   const app = createApp({
@@ -65,7 +67,7 @@ export async function startTestServer(
     async stop() {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
-      database.close();
+      await database.close();
     },
   };
 }
@@ -74,7 +76,7 @@ export async function startTestServer(
  * The ports `fetch` refuses, by the standard, that a system may give out as free. Windows can give
  * any from 1024 up. https://fetch.spec.whatwg.org/#port-blocking
  */
-const PORTS_FETCH_REFUSES = [
+export const PORTS_FETCH_REFUSES = [
   1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669,
   6679, 6697, 10080,
 ];

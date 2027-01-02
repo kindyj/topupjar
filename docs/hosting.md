@@ -46,9 +46,9 @@ Configuration lives in the app's settings on Azure, not in the repository. `serv
 | `DATABASE_PATH`                  | `/home/data/topupjar.db`  | The database file.                                                                                                                  |
 | `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false`                   | The zip is already built.                                                                                                           |
 | `PUBLIC_URL`                     | `https://topupjar.com`    | Where people open the site.                                                                                                         |
-| `VISITOR_HEADER`                 | set, to one header's name | The header in which Cloudflare names the visitor's address. The script checks only that it is set.                                  |
+| `VISITOR_HEADER`                 | set, to one header's name | The header in which Cloudflare names the visitor's address. The script checks that it is set and has no space in it.                |
 
-`scripts/deploy.sh` also refuses while this one is not there, unless it is given `--before-backups`. It checks the name only:
+`scripts/deploy.sh` also refuses while this one's value does not start with `https://`, unless it is given `--before-backups`:
 
 | Setting                | What it is                                                                                                                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -155,7 +155,7 @@ Once, from Git Bash at the root of a checkout of `main`, signed in to `az`. Run 
 
 1. Fetches the commit and prints its id, date and subject. Refuses if its own file differs from `scripts/deploy.sh` in that commit.
 2. Reads the subscription `az` is signed in to and names it in every later `az` call. Refuses unless the web app `topupjar` there has the address `topupjar.azurewebsites.net` and serves `topupjar.com`.
-3. Refuses while the five-minute average `MemoryPercentage` of the web app's plan is 85% or more, a setting above is wrong, `BACKUP_CONTAINER_URL` is missing without `--before-backups`, the web app has a startup command, or the direct address does not answer 403.
+3. Refuses while the five-minute average `MemoryPercentage` of the web app's plan is 85% or more, a setting above is wrong, `BACKUP_CONTAINER_URL` is not set to an `https://` address and `--before-backups` is not given, the web app has a startup command, or the direct address does not answer 403.
 4. In the temporary folder: `npm ci` without the packages' install scripts, then the three checks. Fails if a committed file has changed or a new file is not ignored. The folder is deleted when the script ends, except the zip of a finished dry run.
 5. Builds the zip with `scripts/deploy-package.sh`, unpacks it, and starts the server from it on this PC. CI does this step too, on Linux, and uploads nothing.
 6. Fetches `main` from GitHub again and refuses if it is no longer at that commit. Then it uploads the zip and waits for `https://topupjar.scm.azurewebsites.net/api/deployments` to report status 4, which is success.

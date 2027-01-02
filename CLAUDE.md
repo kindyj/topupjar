@@ -2,7 +2,7 @@
 
 A jar of AI credits that a person buys once and spends in any of the owner's apps, for the website topupjar.com. It holds AI credits that people paid for. The repository is public: nothing secret or personal goes in a file, a commit message, a branch name or an issue.
 
-What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository is built in `docs/decisions/0001-architecture.md`. Read both before designing anything. A new decision gets its own numbered file beside them. Read `GOTCHAS.md` before acting: it lists traps already hit here.
+The decisions are in `docs/decisions/`. Read the folder before designing anything: first `0001-architecture.md`, on how the repository is built, and `0002-the-jar.md`, on what the jar does, then the later ones, which replace lines of those two or add to them. A new decision gets its own numbered file beside them. Read `GOTCHAS.md` before acting: it lists traps already hit here.
 
 **What is built today:** the server's skeleton (settings, the migration runner, the health route, the lint and import rules, CI), the daily backup and the deploy scripts. That skeleton is deployed to topupjar.com. No accounts, no entries, no purchases, no website. The board holds the rest.
 
@@ -14,7 +14,7 @@ What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository
 - `client/` is not built yet. It will be Expo with Expo Router, whose web export is the website, as in the owner's other apps. Dark by default, with light as a choice in settings. The folder holds only the standard's `tsconfig.json`.
 - The repository follows the app standard, at the version in `standard.json`. The files listed there are standard-owned and never edited here: `node tooling/check-standard.js`, a part of `npm run lint`, fails when one differs. To change one, file an issue on app-standards.
 - `eslint.app.json` is this app's part of the lint rules: which file may use which kind of I/O, and which packages are banned elsewhere. `eslint.config.js`, which reads it, is standard-owned.
-- `server/src/ports/postgres/` is the standard's PostgreSQL port. Nothing in the running server uses it yet.
+- `server/src/ports/postgres/` is the standard's PostgreSQL port. Features are given its `Database`, which the running server still answers from SQLite, for reads only (`server/src/ports/sqlite-reads.ts`).
 
 ## Conventions
 
@@ -25,8 +25,8 @@ What the jar does is in `docs/decisions/0002-the-jar.md`, and how the repository
 - **A number carries its unit in its name:** `amount_credits`, `expires_at_ms`, `price_cents`.
 - **A boolean is an unnegated predicate:** `is_transferable`, `has_ended`.
 - **A balance is never stored.** It is what a jar's entries add up to, less its open holds. An entry is added and never updated or deleted.
-- **AI credits move only inside `database.transaction`,** which is synchronous and never waits. Read the balance, check it and write the entry in the same one.
-- **Check a row again after an `await`.** What was read before it may have changed, so the write that follows re-reads it inside the transaction.
+- **AI credits move only inside `database.transaction`,** which takes the app's lock first and waits for nothing but the database. Its work uses only the transaction it is given. Read the balance, check it and write the entry in the same one.
+- **Check a row again after an `await`.** What was read before it may have changed, so the write that follows re-reads it inside the transaction. Every read outside the transaction is such an `await`.
 - **Every request that moves AI credits carries an id from its sender,** and the same id twice does it once. An id belongs to its sender (one connection, or one signed-in person). The same id with different contents is refused, not done again.
 - **Amounts are whole AI credits in `INTEGER` columns.** No fractions, no floats, no arithmetic on dollars.
 - **Every query on entries or holds names the jar it is for, and that jar comes from the signed-in person or from the connection that asked, never from what the request says.** One person never reads or changes another's jar. An app reads its jar's balance, which counts every app's entries and holds, but it sees and settles only the holds it made. Three things reach a jar another way: the owner's admin routes, a transfer (which adds to the receiver's jar), and a call from the payment provider (which finds the jar by the checkout the server started).

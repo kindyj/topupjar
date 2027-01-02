@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { scratchClone } from './deploy-scratch-clone.js';
+import { appSettings } from './deploy-scratch-settings.js';
 
 const GITHUB_MAIN = 'https://github.com/kindyj/topupjar.git refs/heads/main';
 
@@ -88,7 +89,9 @@ describe('a deploy that succeeds', { concurrency: true }, () => {
 
   test('goes ahead without the backup setting when told it comes before the backups', async (t) => {
     const { commit, deploy, uploaded } = await scratchClone(t);
-    const { status, output } = await deploy({ BACKUP_SETTINGS: '0' }, ['--before-backups']);
+    const { status, output } = await deploy(appSettings({ BACKUP_CONTAINER_URL: undefined }), [
+      '--before-backups',
+    ]);
     assert.equal(status, 0, output);
     assert.equal(uploaded(), `${commit}-new reviewed`);
   });
