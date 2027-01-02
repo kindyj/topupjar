@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { migrate, MIGRATIONS } from './migrations.ts';
 import { openSqliteDatabase, type SqliteDatabase } from './ports/sqlite-database.ts';
+import { migrate, MIGRATIONS } from './sqlite-migrations.ts';
 
 const JARS = `
   CREATE TABLE jars (

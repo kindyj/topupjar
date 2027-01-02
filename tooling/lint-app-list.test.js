@@ -22,7 +22,7 @@ const NEIGHBOURS = [
   'server/src/testing/seed.ts',
   'server/src/ports/backup-upload.test.ts',
   'server/src/ports/clock.ts',
-  'server/src/ports/database.ts',
+  'server/src/ports/sqlite-reads.ts',
   'server/src/ports/backup-store.ts',
   'server/src/backups/daily-backup.ts',
   'server/src/ledger/holds.ts',

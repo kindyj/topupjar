@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 
-import { migrate } from '../migrations.ts';
+import { migrate } from '../sqlite-migrations.ts';
 import { fileSnapshots } from './file-snapshots.ts';
 import { openSqliteDatabase } from './sqlite-database.ts';
 
