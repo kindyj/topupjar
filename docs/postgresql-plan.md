@@ -61,7 +61,7 @@ The code has no `INSERT OR IGNORE`, `datetime('now')`, `AUTOINCREMENT`, `json_ex
 | `0001`, "Money": "which is synchronous and cannot be interleaved with another"            | Slice 1: "which takes the app's lock first, so it cannot be interleaved with another".                                                        |
 | `CLAUDE.md`, on `MIGRATIONS`: "the server counts the ones a database has had"             | Slice 2: "the database keeps a fingerprint of each one it has had". Until slice 6 it adds that an entry goes in both lists.                   |
 | `GOTCHAS.md`: `database.run` runs only the first statement                                | Slice 2: PostgreSQL refuses two. New beside it: a failed statement ends its transaction, so never catch one inside and go on.                 |
-| `GOTCHAS.md`: spread a row first; SQLite's `transaction`; rebuild a table; stream a  file | Go in slice 6.                                                                                                                                |
+| `GOTCHAS.md`: spread a row first; SQLite's `transaction`; rebuild the table; stream files | Go in slice 6.                                                                                                                                |
 
 ## The slices
 
