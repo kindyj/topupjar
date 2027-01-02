@@ -31,13 +31,13 @@ export function azureBackupStore({
   clock,
   sendRequest = fetch,
 }: AzureBackupStoreOptions): BackupStore {
-  async function send(url: string, token: string, request: RequestInit, timeout_ms: number) {
+  async function send(url: string, token: string, init: RequestInit, timeout_ms: number) {
     let response: Response;
     try {
       response = await sendRequest(url, {
-        ...request,
+        ...init,
         headers: {
-          ...request.headers,
+          ...init.headers,
           authorization: `Bearer ${token}`,
           'x-ms-date': clock.now().toUTCString(),
           'x-ms-version': API_VERSION,
