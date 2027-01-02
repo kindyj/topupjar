@@ -29,6 +29,12 @@ test('reports each forbidden import, and only those', () => {
   );
   assert.deepEqual(violations.sort(), [
     'no-feature-internals: server/src/ledger/routes.ts -> server/src/accounts/queries.ts',
+    'no-port-implementation: server/src/app.ts -> server/src/ports/system-clock.ts',
+    'no-port-implementation: server/src/ledger/clocks.ts -> server/src/ports/clock.ts',
+    'no-port-implementation: server/src/ledger/clocks.ts -> server/src/ports/file-clock.ts',
+    'no-port-implementation: server/src/ledger/clocks.ts -> server/src/ports/postgres/index.ts',
+    'no-port-implementation: server/src/ledger/clocks.ts -> server/src/ports/postgres/migrate.ts',
+    'no-port-implementation: server/src/ledger/clocks.ts -> server/src/ports/system-clock.ts',
     'no-undeclared-package: server/src/ledger/packages.ts -> typescript',
     'no-undeclared-package: shared/src/packages.ts -> express',
     'no-unresolvable: server/src/ledger/routes.ts -> ./missing.ts',
