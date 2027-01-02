@@ -16,6 +16,22 @@ export default {
       },
     },
     {
+      name: 'no-port-implementation',
+      comment:
+        'A feature is handed the clock, the database and each outside service, and takes their ' +
+        "types from the ports' index file. Only what wires the server together picks a real one.",
+      severity: 'error',
+      from: {
+        path: '^server/src/',
+        pathNot: [
+          '^server/src/(ports|testing)/',
+          '[.](test|race)[.]ts$',
+          '^server/src/(index|check-references|migrations|sqlite-migrations)[.]ts$',
+        ],
+      },
+      to: { path: '^server/src/ports/', pathNot: '^server/src/ports/index[.]ts$' },
+    },
+    {
       name: 'shared-stands-alone',
       comment: 'shared/ is imported by the server and by apps, and imports neither.',
       severity: 'error',
